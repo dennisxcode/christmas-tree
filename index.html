@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Christmas Tree</title>
-<meta name="claude:search" content="Christmas Tree is an idle clicker game drawn in ASCII characters. You tap a text-art Christmas tree to make light, buy candles, fairy lights, baubles, carolers, snowmen, houses, reindeer, aurora and constellations, shake off snow, open advent doors and collect Santa hats, then light 24 cities on the sleigh route by Christmas morning. Tiny Santa hats are on everything.">
-<meta name="description" content="An ASCII idle game: grow your Christmas tree's light, collect Santa hats, and light the world by Christmas morning.">
+<meta name="claude:search" content="Christmas Tree is an idle clicker game drawn as a full-screen, rotating 3D scene made of ASCII characters. You tap the tree to make light and buy candles, fairy lights, baubles, tinsel, carolers, snowmen, houses, reindeer, aurora and constellations, each of which builds itself into the snowy diorama. Everything wears a little Santa hat; you catch flying hats and the sleigh, open advent doors, and light 24 cities by Christmas morning.">
+<meta name="description" content="An ASCII idle game: a rotating 3D Christmas diorama made of text. Tap the tree, collect Santa hats, light the world by Christmas morning.">
 <meta property="og:title" content="Christmas Tree">
 <meta property="og:description" content="Tap the tree. Collect hats. Light the world by Christmas morning.">
-<meta name="theme-color" content="#070b18">
+<meta name="theme-color" content="#04060e">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 23C7 13 12 5 20 5c5 0 8 4 8 10h-2.5c-.5-3.5-2.5-5-5-4-3.5 1.5.5 8 3.5 12z' fill='%23e8344a'/%3E%3Crect x='3' y='21' width='23' height='6.5' rx='3.2' fill='%23fff'/%3E%3Ccircle cx='26.8' cy='16.5' r='3.6' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #070b18; --panel: #0b1226; --card: #101a33; --line: #1d2a4a; --ink: #eaf0ff; --mute: #8592b5;
-          --red: #e8344a; --gold: #ffcf5c; --green: #4fe39a; --ice: #a8dcff; color-scheme: dark; }
+  :root { --bg: #04060e; --panel: rgba(9, 14, 30, .97); --card: #101a33; --line: #1d2a4a; --ink: #eaf0ff; --mute: #8592b5;
+          --red: #e8344a; --gold: #ffcf5c; --ice: #a8dcff; --hud: 110px; --peek: 64px; color-scheme: dark; }
   * { box-sizing: border-box; min-width: 0; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
                font: 500 14px/1.4 "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; }
@@ -23,14 +23,8 @@
   button:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
   .hat { width: 1.3em; height: 1.3em; vertical-align: -0.28em; flex: none; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
-
-  #app { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto 40dvh auto minmax(0, 1fr);
-         padding-top: env(safe-area-inset-top); }
-  @media (min-width: 900px) {
-    #app { grid-template-columns: minmax(0, 1fr) 420px; grid-template-rows: auto minmax(0, 1fr) auto; }
-    header { grid-column: 1 / -1; }
-    #panel { grid-column: 2; grid-row: 2 / 4; border-left: 1px solid var(--line); }
-  }
+  #c { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: manipulation;
+       cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 32 32'%3E%3Cpath d='M6 23C7 13 12 5 20 5c5 0 8 4 8 10h-2.5c-.5-3.5-2.5-5-5-4-3.5 1.5.5 8 3.5 12z' fill='%23e8344a'/%3E%3Crect x='3' y='21' width='23' height='6.5' rx='3.2' fill='%23fff'/%3E%3Ccircle cx='26.8' cy='16.5' r='3.6' fill='%23fff'/%3E%3C/svg%3E") 14 14, pointer; }
 </style>
 </head>
 <body>
@@ -41,72 +35,88 @@
     <circle cx="26.8" cy="16.5" r="3.6" fill="var(--trim,#fff)"/>
   </symbol>
 </svg>
-<div id="app">
+<canvas id="c" aria-label="Your ASCII Christmas diorama. Tap to make light."></canvas>
 
 <style>
-  header { padding: 8px 12px 8px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 2px 10px; align-items: center;
-           background: linear-gradient(#0a1124, #070b18); border-bottom: 1px solid var(--line); }
-  .brand { font-weight: 800; letter-spacing: .02em; font-size: 15px; display: flex; gap: 6px; align-items: center; }
-  .brand .hat { width: 22px; height: 22px; }
-  .tools { display: flex; gap: 6px; }
-  .tools button { min-width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
+  header { position: fixed; left: 0; right: 0; top: 0; z-index: 5; pointer-events: none;
+           padding: calc(8px + env(safe-area-inset-top)) 12px 22px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 2px 10px;
+           background: linear-gradient(rgba(4,6,14,.92), rgba(4,6,14,.6) 65%, rgba(4,6,14,0)); }
+  @media (min-width: 900px) { header { right: 400px; } }
+  .brand { font-weight: 800; font-size: 13px; display: flex; gap: 6px; align-items: center; color: #c9d4f5; }
+  .brand .hat { width: 18px; height: 18px; }
+  .tools { display: flex; gap: 6px; pointer-events: auto; grid-row: span 2; align-self: start; }
+  .tools button { width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: rgba(16,26,51,.8); }
   .tools button.on { color: var(--gold); border-color: #6b5422; }
-  .count { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-  .count b { font-size: clamp(26px, 7vw, 36px); font-weight: 800; color: var(--gold); line-height: 1.05; }
+  .count { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .count b { font-size: clamp(26px, 7.5vw, 38px); font-weight: 800; color: var(--gold); line-height: 1.05; text-shadow: 0 0 18px rgba(255,190,80,.25); }
   .count span { color: var(--mute); }
-  .chips { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; }
-  .chip { padding: 3px 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--mute); white-space: nowrap; }
-  .chip.snow i { display: inline-block; width: 48px; height: 6px; border-radius: 3px; background: #1d2a4a; vertical-align: 1px; overflow: hidden; }
-  .chip.snow i u { display: block; height: 100%; background: #dfeaff; text-decoration: none; }
+  .chips { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; font-size: 11px; margin-top: 4px; }
+  .chip { padding: 3px 8px; border-radius: 999px; background: rgba(16,26,51,.85); border: 1px solid var(--line); color: var(--mute); white-space: nowrap; }
+  .chip i { display: inline-block; width: 40px; height: 5px; border-radius: 3px; background: #1d2a4a; vertical-align: 1px; overflow: hidden; }
+  .chip i u { display: block; height: 100%; background: #dfeaff; text-decoration: none; }
   .chip.buff { color: var(--gold); border-color: #6b5422; }
 </style>
-<header>
-  <div class="brand"><svg class="hat"><use href="#h"/></svg>Christmas Tree</div>
+<header id="hud">
+  <div class="brand"><svg class="hat"><use href="#h"/></svg>CHRISTMAS TREE</div>
   <div class="tools">
     <button id="bMusic" aria-pressed="false" aria-label="Music box">♪</button>
     <button id="bSettings" aria-label="Settings">⚙</button>
   </div>
   <div class="count"><b id="light">0</b><span>light</span><span id="lps">0 /s</span></div>
   <div class="chips">
-    <span class="chip snow" title="Snow on the tree dims your light. Tap to shake it off.">snow <i><u id="coverBar" style="width:0"></u></i> <span id="cover">0%</span> · ❄ <span id="snow">0</span></span>
+    <span class="chip" title="Snow on the tree dims your light. Tap to shake it off.">snow <i><u id="coverBar" style="width:0"></u></i> <span id="cover">0%</span> · ❄ <span id="snow">0</span></span>
     <span class="chip" id="xmasChip">—</span>
     <span id="buffs" style="display:contents"></span>
   </div>
 </header>
 
 <style>
-  #scene { position: relative; overflow: hidden; background: #04060f; }
-  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; display: block;
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 32 32'%3E%3Cpath d='M6 23C7 13 12 5 20 5c5 0 8 4 8 10h-2.5c-.5-3.5-2.5-5-5-4-3.5 1.5.5 8 3.5 12z' fill='%23e8344a'/%3E%3Crect x='3' y='21' width='23' height='6.5' rx='3.2' fill='%23fff'/%3E%3Ccircle cx='26.8' cy='16.5' r='3.6' fill='%23fff'/%3E%3C/svg%3E") 14 14, pointer; }
-  #hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); font-size: 12px; color: #c9d6ff;
-          background: rgba(10,16,34,.75); border: 1px solid var(--line); padding: 4px 10px; border-radius: 999px; pointer-events: none;
-          transition: opacity .6s; white-space: nowrap; }
+  #ticker { position: fixed; left: 12px; right: 12px; z-index: 4; text-align: center; font-size: 12px; color: #b9c5e6; pointer-events: none;
+            text-shadow: 0 1px 6px #000, 0 0 2px #000; transition: opacity .4s, bottom .35s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (min-width: 900px) { #ticker { right: 412px; } }
+  #hint { position: fixed; left: 50%; transform: translateX(-50%); z-index: 4; font-size: 13px; color: #fff; pointer-events: none;
+          background: rgba(232,52,74,.9); padding: 6px 12px; border-radius: 999px; transition: opacity .6s, bottom .35s; white-space: nowrap;
+          animation: bob 1.6s ease-in-out infinite; }
+  @media (min-width: 900px) { #hint { left: calc(50% - 200px); } }
+  @keyframes bob { 50% { transform: translate(-50%, -5px); } }
+  #toasts { position: fixed; left: 50%; top: calc(var(--hud) + 4px); transform: translateX(-50%); display: grid; gap: 6px; z-index: 7;
+            width: min(92vw, 380px); pointer-events: none; }
+  @media (min-width: 900px) { #toasts { left: calc(50% - 200px); } }
+  .toast { background: rgba(14, 22, 44, .95); border: 1px solid #3a4a76; border-radius: 12px; padding: 8px 12px; font-size: 13px;
+           display: flex; gap: 8px; align-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.4); animation: tin .25s ease-out; }
+  .toast .hat { width: 24px; height: 24px; }
+  @keyframes tin { from { transform: translateY(-8px); opacity: 0; } }
 </style>
-<section id="scene"><canvas id="c" aria-label="Your ASCII Christmas tree. Tap to make light."></canvas><div id="hint">tap the tree to make light</div><div id="toasts" aria-live="polite"></div></section>
+<div id="ticker">The tree is bare and the star is dim.</div>
+<div id="hint">tap the tree</div>
+<div id="toasts" aria-live="polite"></div>
 
 <style>
-  #ticker { display: flex; gap: 8px; align-items: center; padding: 7px 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
-            background: #0a1020; font-size: 12px; color: #c3cde8; min-height: 34px; }
-  #ticker .hat { width: 18px; height: 18px; }
-  #tick { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .4s; }
-</style>
-<div id="ticker"><svg class="hat"><use href="#h"/></svg><span id="tick">The tree is bare and the star is dim. Tap the tree.</span></div>
-
-<style>
-  #panel { display: flex; flex-direction: column; background: var(--panel); min-height: 0; }
+  #sheet { position: fixed; left: 0; right: 0; bottom: 0; height: min(56dvh, 560px); z-index: 6; display: flex; flex-direction: column;
+           background: var(--panel); border-top: 1px solid #2a3a63; border-radius: 18px 18px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,.45);
+           transform: translateY(calc(100% - var(--peek) - env(safe-area-inset-bottom))); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+  #sheet.open { transform: none; }
+  .grab { display: flex; gap: 8px; align-items: center; padding: 10px 12px; height: var(--peek); flex: none; }
+  .grab #sheetBtn { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-weight: 800; flex: none; }
+  .quick { flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid #6b5422; background: #2a2010; color: var(--gold); font-weight: 800;
+           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 10px; display: flex; gap: 6px; align-items: center; justify-content: center; }
+  .quick:disabled { opacity: .5; }
+  @media (min-width: 900px) {
+    #sheet { left: auto; top: 0; height: auto; width: 400px; border-radius: 0; border-top: 0; border-left: 1px solid #2a3a63; transform: none; }
+    .grab #sheetBtn { display: none; }
+  }
   .tabs { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); border-bottom: 1px solid var(--line); flex: none; }
-  .tabs button { background: none; border: 0; padding: 10px 4px; min-height: 44px; color: var(--mute); position: relative; font-weight: 700; }
+  .tabs button { background: none; border: 0; padding: 8px 4px; min-height: 44px; color: var(--mute); position: relative; font-weight: 700; }
   .tabs button[aria-selected=true] { color: var(--ink); box-shadow: inset 0 -2px var(--red); }
-  .tabs button em { position: absolute; top: 6px; right: 8px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--red);
-                    color: #fff; font: 700 10px/16px inherit; font-style: normal; padding: 0 4px; }
+  .tabs button em { position: absolute; top: 5px; right: 6px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--red);
+                    color: #fff; font-size: 10px; line-height: 16px; font-weight: 700; font-style: normal; padding: 0 4px; }
   .tabs button em:empty { display: none; }
-  .pane { overflow-y: auto; padding: 10px 10px 24px; flex: 1; -webkit-overflow-scrolling: touch; }
+  .pane { overflow-y: auto; padding: 10px 10px 28px; flex: 1; -webkit-overflow-scrolling: touch; }
   .pane[hidden] { display: none; }
   .row { display: flex; gap: 6px; align-items: center; justify-content: space-between; margin: 2px 2px 8px; color: var(--mute); font-size: 12px; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-  .seg button { background: none; border: 0; padding: 6px 10px; min-height: 32px; color: var(--mute); }
+  .seg button { background: none; border: 0; padding: 6px 10px; min-height: 34px; color: var(--mute); }
   .seg button[aria-pressed=true] { background: var(--card); color: var(--ink); }
-
   .proj { border: 1px solid #5a2a35; background: linear-gradient(160deg, #1c1228, #121a33); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
   .proj h3 { margin: 0 0 4px; font-size: 14px; display: flex; gap: 6px; align-items: center; }
   .proj p { margin: 0 0 8px; color: #b8c3e3; font-size: 12px; }
@@ -114,20 +124,18 @@
   .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); width: 0; }
   .big { width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid #6b5422; background: #2a2010; color: var(--gold); font-weight: 800; }
   .big:disabled { opacity: .45; cursor: default; }
-
-  .gen { width: 100%; display: grid; grid-template-columns: 52px minmax(0,1fr) auto; gap: 10px; align-items: center; text-align: left;
-         padding: 8px 10px; margin-bottom: 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); min-height: 60px; }
+  .gen { width: 100%; display: grid; grid-template-columns: 48px minmax(0,1fr) auto; gap: 10px; align-items: center; text-align: left;
+         padding: 8px 10px; margin-bottom: 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); min-height: 58px; }
   .gen.no { opacity: .5; }
   .gen.locked { opacity: .35; cursor: default; }
-  .ico { position: relative; height: 44px; border-radius: 10px; background: #070c1c; display: grid; place-items: center;
-         color: var(--c); font-weight: 800; font-size: 15px; text-shadow: 0 0 6px var(--c); }
+  .ico { position: relative; height: 42px; border-radius: 10px; background: #070c1c; display: grid; place-items: center;
+         color: var(--c); font-weight: 800; font-size: 14px; text-shadow: 0 0 6px var(--c); }
   .ico .hat { position: absolute; top: -7px; right: -6px; width: 20px; height: 20px; transform: rotate(14deg); }
   .gen b { display: block; font-size: 14px; }
   .gen small { display: block; color: var(--mute); font-size: 11px; }
   .gen .cost { color: var(--gold); font-size: 12px; }
   .gen .cost.no { color: #c46; }
   .own { font-size: 22px; font-weight: 800; color: #5d6b92; }
-
   .up { width: 100%; text-align: left; display: grid; grid-template-columns: 28px minmax(0,1fr) auto; gap: 8px; align-items: center;
         padding: 10px; margin-bottom: 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); min-height: 56px; }
   .up .hat { width: 26px; height: 26px; }
@@ -136,17 +144,15 @@
   .up .cost { color: var(--gold); font-size: 12px; white-space: nowrap; }
   .up.no { opacity: .5; }
   .empty { color: var(--mute); text-align: center; padding: 24px 8px; font-size: 13px; }
-
   .doors { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
   @media (min-width: 420px) { .doors { grid-template-columns: repeat(6, minmax(0,1fr)); } }
   .door { aspect-ratio: 1; border-radius: 12px; border: 1px solid var(--line); background: #0f1830; display: grid; place-items: center;
           position: relative; font-weight: 800; font-size: 18px; color: #6f7ca3; padding: 0; }
   .door .hat { position: absolute; top: -6px; right: -4px; width: 22px; height: 22px; transform: rotate(12deg); }
   .door.ready { color: var(--gold); border-color: #7a5d22; background: #22190c; animation: pulse 1.6s ease-in-out infinite; }
-  .door.open { color: #4b5a80; background: #0a1022; font-size: 11px; font-weight: 500; text-align: center; padding: 4px; }
+  .door.open { color: #4b5a80; background: #0a1022; font-size: 11px; font-weight: 500; }
   .door.locked { opacity: .45; cursor: default; }
   @keyframes pulse { 50% { box-shadow: 0 0 0 3px rgba(255, 207, 92, .18); } }
-
   .hats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
   @media (min-width: 420px) { .hats { grid-template-columns: repeat(4, minmax(0,1fr)); } }
   .hatc { border-radius: 12px; border: 1px solid var(--line); background: var(--card); padding: 8px 6px; text-align: center; }
@@ -161,12 +167,13 @@
   .sum small { color: var(--mute); font-size: 11px; }
   h4 { margin: 14px 2px 8px; font-size: 12px; color: var(--mute); font-weight: 700; }
 </style>
-<section id="panel">
+<section id="sheet" aria-label="Shop">
+  <div class="grab"><button id="sheetBtn" aria-expanded="false">▴ Shop</button><button class="quick" id="quick"></button></div>
   <div class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-tab="build">Build<em id="nBuild"></em></button>
+    <button role="tab" aria-selected="true" data-tab="build">Build</button>
     <button role="tab" aria-selected="false" data-tab="ups">Upgrades<em id="nUps"></em></button>
     <button role="tab" aria-selected="false" data-tab="doors">Doors<em id="nDoors"></em></button>
-    <button role="tab" aria-selected="false" data-tab="hats">Hats<em id="nHats"></em></button>
+    <button role="tab" aria-selected="false" data-tab="hats">Hats</button>
   </div>
   <div class="pane" id="p-build">
     <div id="projSlot"></div>
@@ -174,24 +181,14 @@
     <div id="gens"></div>
   </div>
   <div class="pane" id="p-ups" hidden><div id="ups"></div></div>
-  <div class="pane" id="p-doors" hidden>
-    <div class="row"><span id="doorNote">One door opens each day of December.</span></div>
-    <div class="doors" id="doors"></div>
-  </div>
+  <div class="pane" id="p-doors" hidden><div class="row"><span id="doorNote"></span></div><div class="doors" id="doors"></div></div>
   <div class="pane" id="p-hats" hidden><div id="hatSum"></div><div class="hats" id="hats"></div><h4>Stats</h4><div class="sum" id="stats"></div></div>
 </section>
-</div>
 
 <style>
-  #toasts { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); display: grid; gap: 6px;
-            z-index: 30; width: min(92%, 380px); pointer-events: none; }
-  .toast { background: rgba(14, 22, 44, .96); border: 1px solid #3a4a76; border-radius: 12px; padding: 9px 12px; font-size: 13px;
-           display: flex; gap: 8px; align-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.4); animation: tin .25s ease-out; }
-  .toast .hat { width: 24px; height: 24px; }
-  @keyframes tin { from { transform: translateY(-8px); opacity: 0; } }
   #modal { position: fixed; inset: 0; background: rgba(3, 5, 12, .72); display: grid; place-items: center; z-index: 40; padding: 16px; }
   #modal[hidden] { display: none; }
-  .mbox { width: min(420px, 100%); background: var(--panel); border: 1px solid #33426c; border-radius: 18px; padding: 18px; max-height: 90dvh; overflow: auto; }
+  .mbox { width: min(420px, 100%); background: #0b1226; border: 1px solid #33426c; border-radius: 18px; padding: 18px; max-height: 90dvh; overflow: auto; }
   .mbox h2 { margin: 0 0 6px; font-size: 18px; display: flex; gap: 8px; align-items: center; }
   .mbox h2 .hat { width: 28px; height: 28px; }
   .mbox p { color: #c0cae6; margin: 0 0 12px; }
@@ -208,7 +205,7 @@
 {
 'use strict';
 const $ = s => document.querySelector(s);
-const HAT = (c, extra = '') => `<svg class="hat" ${extra} style="${c ? `--hat:${c}` : ''}"><use href="#h"/></svg>`;
+const HAT = c => `<svg class="hat" style="${c ? `--hat:${c}` : ''}"><use href="#h"/></svg>`;
 const SUFFIX = ['k', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
 function fmt(n) {
   if (!isFinite(n)) return '∞';
@@ -221,26 +218,23 @@ const fmtTime = s => s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor(s / 60) 
 
 // ═════════════ GAME DATA ═════════════
 const GENS = [
-  { id: 'candle',   name: 'Candle',        plural: 'candles',         cost: 12,    lps: 0.1,   phase: 1, ico: 'i',   col: '#ffd88a', desc: 'A little flame on a branch tip.' },
-  { id: 'lights',   name: 'Fairy lights',  plural: 'fairy lights',    cost: 110,   lps: 0.8,   phase: 1, ico: '*.*', col: '#ff8fc8', desc: 'A string of tiny twinkles.' },
-  { id: 'bauble',   name: 'Bauble',        plural: 'baubles',         cost: 900,   lps: 5,     phase: 1, ico: '(o)', col: '#ff5a6e', desc: 'Round, shiny, and some wear hats.' },
-  { id: 'tinsel',   name: 'Tinsel',        plural: 'tinsel strands',  cost: 7e3,   lps: 30,    phase: 1, ico: '~~',  col: '#ffcf5c', desc: 'Gold spirals wind down the tree.' },
-  { id: 'caroler',  name: 'Caroler',       plural: 'carolers',        cost: 6e4,   lps: 160,   phase: 2, ico: 'o/',  col: '#9fe3ff', desc: 'Sings until windows light up.' },
-  { id: 'snowman',  name: 'Snowman',       plural: 'snowmen',         cost: 5e5,   lps: 900,   phase: 2, ico: '8',   col: '#e8f2ff', desc: 'Built from the snow you shake off.' },
-  { id: 'house',    name: 'Cozy house',    plural: 'houses',          cost: 4.5e6, lps: 5e3,   phase: 2, ico: '[]',  col: '#ffb86b', desc: 'A window on the hill turns gold.' },
-  { id: 'reindeer', name: 'Reindeer',      plural: 'reindeer',        cost: 4e7,   lps: 3e4,   phase: 2, ico: 'Y',   col: '#d9a066', desc: 'Practising for the big night.' },
-  { id: 'aurora',   name: 'Aurora ribbon', plural: 'aurora ribbons',  cost: 4e8,   lps: 1.8e5, phase: 3, ico: '|!|', col: '#6ff0c0', desc: 'Green and violet curtains of light.' },
-  { id: 'const',    name: 'Constellation', plural: 'constellations',  cost: 4.5e9, lps: 1.1e6, phase: 3, ico: '*-*', col: '#c4a8ff', desc: 'Join the stars into new shapes.' },
+  { id: 'candle',   name: 'Candle',        plural: 'candles',        cost: 12,    lps: 0.1,   phase: 1, ico: 'i',   col: '#ffd88a', desc: 'A little flame on a branch tip.' },
+  { id: 'lights',   name: 'Fairy lights',  plural: 'fairy lights',   cost: 110,   lps: 0.8,   phase: 1, ico: '*.*', col: '#ff8fc8', desc: 'A string of tiny twinkles.' },
+  { id: 'bauble',   name: 'Bauble',        plural: 'baubles',        cost: 900,   lps: 5,     phase: 1, ico: '(o)', col: '#ff5a6e', desc: 'Round and shiny. Some wear hats.' },
+  { id: 'tinsel',   name: 'Tinsel',        plural: 'tinsel strands', cost: 7e3,   lps: 30,    phase: 1, ico: '~~',  col: '#ffcf5c', desc: 'Gold spirals wind down the tree.' },
+  { id: 'caroler',  name: 'Caroler',       plural: 'carolers',       cost: 6e4,   lps: 160,   phase: 2, ico: 'o/',  col: '#9fe3ff', desc: 'Sings until windows light up.' },
+  { id: 'snowman',  name: 'Snowman',       plural: 'snowmen',        cost: 5e5,   lps: 900,   phase: 2, ico: '8',   col: '#e8f2ff', desc: 'Built from the snow you shake off.' },
+  { id: 'house',    name: 'Cozy house',    plural: 'houses',         cost: 4.5e6, lps: 5e3,   phase: 2, ico: '[]',  col: '#ffb86b', desc: 'Its roof is one big Santa hat.' },
+  { id: 'reindeer', name: 'Reindeer',      plural: 'reindeer',       cost: 4e7,   lps: 3e4,   phase: 2, ico: 'Y',   col: '#d9a066', desc: 'Practising for the big night.' },
+  { id: 'aurora',   name: 'Aurora ribbon', plural: 'aurora ribbons', cost: 4e8,   lps: 1.8e5, phase: 3, ico: '|!|', col: '#6ff0c0', desc: 'Green and violet curtains of light.' },
+  { id: 'const',    name: 'Constellation', plural: 'constellations', cost: 4.5e9, lps: 1.1e6, phase: 3, ico: '*-*', col: '#c4a8ff', desc: 'Join the stars into new shapes.' },
 ];
-const GROW = 1.13;
-const SNOWMAN = 5;
+const GROW = 1.13, SNOWMAN = 5;
 const snowCostFor = (own, n) => n * 8 + 2 * (own * n + n * (n - 1) / 2);
 const TIER_AT = [1, 10, 25, 50, 75, 100, 150, 200];
 const TIER_COST = [10, 60, 400, 4e3, 4e4, 4e5, 4e6, 4e7];
-const TIER_NAMES = ['Tiny hats for {p}', 'Polished {p}', 'Sparkling {p}', 'Bigger pompoms for {p}', 'Radiant {p}',
-                    'Velvet hats for {p}', 'Legendary {p}', 'Golden hats for {p}'];
+const TIER_NAMES = ['Tiny hats for {p}', 'Polished {p}', 'Sparkling {p}', 'Bigger pompoms for {p}', 'Radiant {p}', 'Velvet hats for {p}', 'Legendary {p}', 'Golden hats for {p}'];
 const HAT_COLORS = ['#e8344a', '#ffcf5c', '#4fe39a', '#6fc8ff', '#c4a8ff', '#ff8fc8', '#f4f4f4', '#ff9a3c'];
-
 const UPS = [];
 GENS.forEach((g, gi) => TIER_AT.forEach((at, t) => UPS.push({
   id: g.id + t, name: TIER_NAMES[t].replace('{p}', g.plural), cost: g.cost * TIER_COST[t],
@@ -261,22 +255,19 @@ GENS.forEach((g, gi) => TIER_AT.forEach((at, t) => UPS.push({
   ['shovel', 'Golden shovel', 'Each tap clears twice as much snow.', 3e4, s => s.shaken >= 150, { shake: 2 }],
   ['brims', 'Wide hat brims', 'Snow dims your light half as much.', 2e5, s => s.run >= 5e4, { snowPen: 0.5 }],
   ['fire', 'Fireplace', 'Snow piles up 30% slower.', 2e7, s => s.phase >= 2, { snowRate: 0.7 }],
-  ['magnet', 'Hat magnet', 'Floating hats show up 30% more often.', 2e4, s => s.caught >= 1, { hatRate: 0.7 }],
+  ['magnet', 'Hat magnet', 'Flying hats show up 30% more often.', 2e4, s => s.caught >= 1, { hatRate: 0.7 }],
   ['sticky', 'Sticky pompoms', 'Lucky effects last 50% longer.', 3e6, s => s.caught >= 3, { buffLen: 1.5 }],
   ['wish2', 'Second wish', 'Shooting stars come 30% more often.', 1e8, s => s.wishes >= 1, { starRate: 0.7 }],
 ].forEach(([id, name, desc, cost, req, eff], k) => UPS.push({ id, name, desc, cost, req, eff, hat: HAT_COLORS[(k + 3) % 8] }));
 const UP_BY_ID = Object.fromEntries(UPS.map(u => [u.id, u]));
-
 const PROJECTS = {
-  2: { name: 'Light the village', cost: 3e4, desc: 'Send your light down the hill. Unlocks carolers, snowmen, houses and reindeer.' },
-  3: { name: 'Wake the sky', cost: 3e7, desc: 'Reach above the hills. Unlocks aurora ribbons and constellations.' },
-  4: { name: 'Call the sleigh', cost: 1e10, desc: 'It is Christmas Eve somewhere. Unlocks the sleigh route: light 24 cities to finish.' },
+  2: { name: 'Light the village', title: 'THE VILLAGE', cost: 3e4, desc: 'Send your light down the hill. Unlocks carolers, snowmen, houses and reindeer.' },
+  3: { name: 'Wake the sky', title: 'THE SKY', cost: 3e7, desc: 'Reach above the hills. Unlocks aurora ribbons and constellations.' },
+  4: { name: 'Call the sleigh', title: 'CHRISTMAS EVE', cost: 1e10, desc: 'It is Christmas Eve somewhere. Light 24 cities on the sleigh route to finish.' },
 };
 const CITIES = ['Auckland', 'Sydney', 'Tokyo', 'Seoul', 'Manila', 'Beijing', 'Bangkok', 'Mumbai', 'Dubai', 'Nairobi', 'Moscow', 'Cairo',
-                'Istanbul', 'Athens', 'Rome', 'Paris', 'London', 'Reykjavík', 'Rio de Janeiro', 'Buenos Aires', 'New York', 'Montréal',
-                'Mexico City', 'Los Angeles'];
+                'Istanbul', 'Athens', 'Rome', 'Paris', 'London', 'Reykjavík', 'Rio de Janeiro', 'Buenos Aires', 'New York', 'Montréal', 'Mexico City', 'Los Angeles'];
 const cityCost = k => 2e10 * Math.pow(1.27, k);
-
 const HATS = [
   ['first', 'First hat', 'Tap the tree once.', s => s.taps >= 1],
   ['tap100', 'Tap-tap hat', 'Tap 100 times.', s => s.taps >= 100],
@@ -290,13 +281,13 @@ const HATS = [
     .map((name, gi) => ['g' + gi, name, `Own 25 ${GENS[gi].plural}.`, s => s.own[gi] >= 25]),
   ['snow1', 'Snowy hat', 'Shake off 500 snow.', s => s.shaken >= 500],
   ['buried', 'Buried hat', 'Let snow cover the whole tree.', s => s.maxCover >= 0.999],
-  ['lucky', 'Lucky hat', 'Catch a floating hat.', s => s.caught >= 1],
-  ['catcher', 'Hat catcher', 'Catch 10 floating hats.', s => s.caught >= 10],
+  ['lucky', 'Lucky hat', 'Catch a flying hat.', s => s.caught >= 1],
+  ['catcher', 'Hat catcher', 'Catch 10 flying hats.', s => s.caught >= 10],
   ['wish', 'Wishing hat', 'Make a wish on a shooting star.', s => s.wishes >= 1],
   ['sleigh', 'Sleigh hat', 'Catch a gift from the sleigh.', s => s.sleighs >= 1],
-  ['door1', 'Door hat', 'Open an advent door.', s => doorsOpened() >= 1],
-  ['door12', 'Half-advent hat', 'Open 12 advent doors.', s => doorsOpened() >= 12],
-  ['door24', 'Full-advent hat', 'Open all 24 advent doors.', s => doorsOpened() >= 24],
+  ['door1', 'Door hat', 'Open an advent door.', () => doorsOpened() >= 1],
+  ['door12', 'Half-advent hat', 'Open 12 advent doors.', () => doorsOpened() >= 12],
+  ['door24', 'Full-advent hat', 'Open all 24 advent doors.', () => doorsOpened() >= 24],
   ['p2', 'Village hat', 'Light the village.', s => s.phase >= 2],
   ['p3', 'Sky hat', 'Wake the sky.', s => s.phase >= 3],
   ['p4', 'Sleigh-bell hat', 'Call the sleigh.', s => s.phase >= 4],
@@ -306,7 +297,6 @@ const HATS = [
   ['owl', 'Night-owl hat', 'Play between midnight and 5 a.m.', () => new Date().getHours() < 5],
   ['year', 'Next-year hat', 'Start a new year.', s => s.years >= 1],
 ].map(([id, name, desc, test], k) => ({ id, name, desc, test, col: HAT_COLORS[k % 8] }));
-
 const LETTERS = {
   1: ['Dear Santa, I would like a hat for my cat. She has one but she wants a better one. — Mila, 7',
       'Dear Santa, is the star on top of the tree warm? It looks warm. — Theo, 5',
@@ -318,9 +308,9 @@ const LETTERS = {
   2: ['Dear Santa, the house across the street just lit up!! — Sam, 7',
       'Dear Santa, our snowman has a nicer hat than my dad. — Noor, 8',
       'Dear Santa, the carolers sang outside our window. I sang back. — Iris, 6',
-      'Dear Santa, a reindeer on the hill winked at me. — Oscar, 5',
+      'Dear Santa, a reindeer winked at me. — Oscar, 5',
       'Dear Santa, can the whole street light up this year? — Ravi, 10',
-      'Dear Santa, even the chimneys are wearing hats now. — Bea, 8'],
+      'Dear Santa, even the roofs are wearing hats now. — Bea, 8'],
   3: ['Dear Santa, the sky turned green and purple tonight. Was that you? — Elena, 9',
       'Dear Santa, I found a constellation shaped like a hat. — Kofi, 8',
       'Dear Santa, my grandma says she has never seen the sky this bright. — Lucie, 11',
@@ -328,29 +318,24 @@ const LETTERS = {
   4: ['Dear Santa, we waited up but fell asleep. We left the porch light on. — Hana, 7',
       'Dear Santa, safe flying. It is windy over the ocean. — Mateo, 9',
       'Dear Santa, please say hi to the star for me. — Zoe, 4',
-      'Dear Santa, I can see your route lighting up on the map! — Felix, 10'],
+      'Dear Santa, I can see your route lighting up in the sky! — Felix, 10'],
   0: ['WEATHER: light snow, heavy hats.', 'NEWS: local pompom supply holding steady.',
       'TIP: snow piles up while you are away. Tap the tree to shake it off.',
-      'TIP: catch the floating hat when it drifts by.', 'TIP: open today\'s advent door in the Doors tab.',
-      'NEWS: hat sizes now range from tiny to slightly less tiny.'],
+      'TIP: tap the golden hat when it flies by.', 'TIP: open today\'s advent door; a present appears under the tree.'],
 };
 
 // ═════════════ STATE ═════════════
 const KEY = 'christmas-tree-save-v1';
-const runFresh = () => ({ light: 0, run: 0, taps: 0, own: GENS.map(() => 0), ups: {}, phase: 1, city: 0, cover: 0, snow: 0,
-                          buffs: [], ended: false, runStart: Date.now() });
+const runFresh = () => ({ light: 0, run: 0, taps: 0, own: GENS.map(() => 0), ups: {}, phase: 1, city: 0, cover: 0, snow: 0, buffs: [], ended: false, runStart: Date.now() });
 let S = Object.assign(runFresh(), { life: 0, peak: 0, shaken: 0, maxCover: 0, hats: {}, doors: {}, heir: 0, caught: 0, wishes: 0,
                                     sleighs: 0, years: 0, moon: false, music: false, glow: true, last: Date.now(), allTaps: 0, played: 0 });
+let fresh = true;
 try {
   const raw = localStorage.getItem(KEY);
-  if (raw) { const d = JSON.parse(raw); if (d && d.v === 1) { Object.assign(S, d); S.own = GENS.map((_, i) => d.own?.[i] || 0); S.buffs = (S.buffs || []).filter(b => b.until > Date.now()); } }
+  if (raw) { const d = JSON.parse(raw); if (d && d.v === 1) { Object.assign(S, d); S.own = GENS.map((_, i) => d.own?.[i] || 0); S.buffs = (S.buffs || []).filter(b => b.until > Date.now()); fresh = false; } }
 } catch (e) { /* storage unavailable: play without saving */ }
-function save() {
-  S.last = Date.now();
-  try { localStorage.setItem(KEY, JSON.stringify(Object.assign({ v: 1 }, S))); } catch (e) { }
-}
+function save() { S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(Object.assign({ v: 1 }, S))); } catch (e) { } }
 
-// derived numbers, recomputed after any purchase
 let D = {};
 function recompute() {
   D = { tapMul: 1, tapPct: 0, glob: 1, snowRate: 1, snowPen: 1, shake: 1, hatRate: 1, buffLen: 1, starRate: 1, tiers: GENS.map(() => 0) };
@@ -358,9 +343,7 @@ function recompute() {
     const u = UP_BY_ID[id];
     if (!u) continue;
     if (u.gen !== undefined) D.tiers[u.gen]++;
-    if (u.eff) for (const k in u.eff) {
-      if (k === 'tapPct') D.tapPct += u.eff[k]; else D[k] *= u.eff[k];
-    }
+    if (u.eff) for (const k in u.eff) { if (k === 'tapPct') D.tapPct += u.eff[k]; else D[k] *= u.eff[k]; }
   }
   D.hatCount = Object.keys(S.hats).length;
 }
@@ -380,16 +363,17 @@ function maxBuy(gi) {
   return Math.max(0, n);
 }
 const doorsOpened = () => (S.doors[new Date().getFullYear()] || []).length;
+const gain = a => { S.light += a; S.run += a; S.life += a; };
 
 // ═════════════ ACTIONS ═════════════
 let bulk = 1;
-function buyGen(gi) {
+function buyGen(gi, n = bulk) {
   if (GENS[gi].phase > S.phase) return;
-  const n = bulk === 'max' ? Math.max(1, maxBuy(gi)) : bulk;
+  n = n === 'max' ? Math.max(1, maxBuy(gi)) : n;
   const c = genCost(gi, n), sc = gi === SNOWMAN ? snowCostFor(S.own[gi], n) : 0;
   if (c > S.light || sc > S.snow) return;
   S.light -= c; S.snow -= sc; S.own[gi] += n;
-  scene.pop(gi);
+  scene.bought(gi);
   refreshAll();
 }
 function buyUp(id) {
@@ -398,105 +382,98 @@ function buyUp(id) {
   S.light -= u.cost; S.ups[id] = 1; recompute(); refreshAll();
   ticker(`Bought: ${u.name}.`);
 }
+function projectCost() { return S.phase < 4 ? PROJECTS[S.phase + 1].cost : S.city < CITIES.length ? cityCost(S.city) : 0; }
 function buyProject() {
+  const c = projectCost();
+  if (!c || S.light < c) return;
+  S.light -= c;
   if (S.phase < 4) {
-    const p = PROJECTS[S.phase + 1];
-    if (S.light < p.cost) return;
-    S.light -= p.cost; S.phase++;
-    toast(`${p.name}!`, HAT_COLORS[S.phase]);
+    S.phase++;
+    const p = PROJECTS[S.phase];
+    scene.banner(p.title);
     ticker(LETTERS[S.phase][0]);
-    scene.flash();
-  } else if (S.city < CITIES.length) {
-    const c = cityCost(S.city);
-    if (S.light < c) return;
-    S.light -= c; S.city++;
+  } else {
+    S.city++;
+    scene.cityLit(S.city - 1);
     ticker(`The sleigh reached ${CITIES[S.city - 1]}. ${CITIES.length - S.city ? `${CITIES.length - S.city} cities to go.` : ''}`);
-    scene.flash();
-    if (S.city >= CITIES.length && !S.ended) { S.ended = true; setTimeout(showEnding, 900); }
+    if (S.city >= CITIES.length && !S.ended) { S.ended = true; scene.banner('MERRY CHRISTMAS'); setTimeout(showEnding, 3500); }
   }
   refreshAll();
 }
-function tap(px, py) {
+function tap(c, r) {
   const v = tapValue();
-  S.light += v; S.run += v; S.life += v; S.taps++; S.allTaps++;
+  gain(v); S.taps++; S.allTaps++;
   const removed = Math.min(S.cover, 0.035 * D.shake);
   S.cover -= removed;
   const sn = removed > 0.001 ? Math.max(1, Math.round(removed * 150)) : 0;
   S.snow += sn; S.shaken += sn;
-  scene.tapFx(px, py, v, removed);
+  scene.tapFx(c, r, v, removed);
   if (S.music) chime();
   if (S.taps === 1) $('#hint').style.opacity = 0;
 }
-function addBuff(name, kind, mult, secs) {
-  S.buffs.push({ name, kind, mult, until: Date.now() + secs * 1000 * D.buffLen });
-}
+function addBuff(name, kind, mult, secs) { S.buffs.push({ name, kind, mult, until: Date.now() + secs * 1000 * D.buffLen }); }
 function luckyReward(source) {
   const r = Math.random();
-  if (r < 0.45) {
-    const amt = Math.min(S.light * 0.15, Math.max(baseLps(), 1) * 900) + 13 + S.taps;
-    S.light += amt; S.run += amt; S.life += amt;
-    toast(`${source}: +${fmt(amt)} light!`, '#ffcf5c');
-  } else if (r < 0.8) { addBuff('Frenzy', 'lps', 7, 60); toast(`${source}: Frenzy! ×7 light for 60s`, '#ff8fc8'); }
+  if (r < 0.45) { const amt = Math.min(S.light * 0.15, Math.max(baseLps(), 1) * 900) + 13 + S.taps; gain(amt); toast(`${source}: +${fmt(amt)} light!`, '#ffcf5c'); }
+  else if (r < 0.8) { addBuff('Frenzy', 'lps', 7, 60); toast(`${source}: Frenzy! ×7 light for 60s`, '#ff8fc8'); }
   else if (r < 0.9) { addBuff('Tap storm', 'tap', 25, 12); toast(`${source}: Tap storm! Taps ×25 for 12s`, '#6fc8ff'); }
   else { S.cover = 0; S.snow += 40; addBuff('Snow day', 'nosnow', 1, 120); toast(`${source}: Snow day! No snow for 2 minutes, +40 ❄`, '#f4f4f4'); }
 }
 const WISHES = [
   ['Make it bright', 'Light ×3 for 3 minutes.', () => addBuff('Bright wish', 'lps', 3, 180)],
   ['Make it stop snowing', 'No snow for 5 minutes, and a clean tree.', () => { S.cover = 0; addBuff('Clear skies', 'nosnow', 1, 300); }],
-  ['Make it now', 'Get 20 minutes of light right away.', () => { const a = Math.max(baseLps() * 1200, 50); S.light += a; S.run += a; S.life += a; }],
+  ['Make it now', 'Get 20 minutes of light right away.', () => gain(Math.max(baseLps() * 1200, 50))],
   ['Make it tappy', 'Taps ×10 for a minute.', () => addBuff('Tappy wish', 'tap', 10, 60)],
   ['Make it a present', 'A free stack of your best unlocked thing.', () => {
     let gi = 0; GENS.forEach((g, i) => { if (g.phase <= S.phase && S.own[i] > 0) gi = i; });
-    const n = Math.max(1, Math.floor(S.own[gi] * 0.1)); S.own[gi] += n; toast(`+${n} ${GENS[gi].plural}`, '#4fe39a'); }],
+    const n = Math.max(1, Math.floor(S.own[gi] * 0.1)); S.own[gi] += n; scene.bought(gi); toast(`+${n} ${GENS[gi].plural}`, '#4fe39a'); }],
 ];
 function makeWish() {
   const pick = [...WISHES].sort(() => Math.random() - 0.5).slice(0, 3);
   modal(`<h2>${HAT('#ffcf5c')}A shooting star!</h2><p>Make one wish.</p><div class="mbtns">${
-    pick.map((w, k) => `<button data-wish="${WISHES.indexOf(w)}"><b>${w[0]}</b><small>${w[1]}</small></button>`).join('')}</div>`);
+    pick.map(w => `<button data-wish="${WISHES.indexOf(w)}"><b>${w[0]}</b><small>${w[1]}</small></button>`).join('')}</div>`);
 }
+const doorReady = n => { const d = new Date(); return d.getMonth() !== 11 || d.getDate() >= n; };
 function openDoor(n) {
   const y = new Date().getFullYear(), list = S.doors[y] || (S.doors[y] = []);
   if (list.includes(n) || !doorReady(n)) return;
   list.push(n);
   const L = Math.max(baseLps(), 1);
   let msg;
-  if (n === 24) { const a = L * 3600 + 500; S.light += a; S.run += a; S.life += a; addBuff('Christmas Eve', 'lps', 2, 600); msg = `Christmas Eve! +${fmt(a)} light and ×2 for 10 minutes`; }
+  if (n === 24) { const a = L * 3600 + 500; gain(a); addBuff('Christmas Eve', 'lps', 2, 600); msg = `Christmas Eve! +${fmt(a)} light and ×2 for 10 minutes`; }
   else switch (n % 5) {
-    case 0: { const a = L * 300 + 100; S.light += a; S.run += a; S.life += a; msg = `A jar of light: +${fmt(a)}`; break; }
+    case 0: { const a = L * 300 + 100; gain(a); msg = `A jar of light: +${fmt(a)}`; break; }
     case 1: { let gi = 0; GENS.forEach((g, i) => { if (g.phase <= S.phase) gi = i; }); const k = 1 + Math.floor(n / 6); S.own[gi] += k; msg = `${k} free ${k > 1 ? GENS[gi].plural : GENS[gi].name.toLowerCase()}`; break; }
     case 2: S.cover = 0; S.snow += 30 + n * 2; msg = `A snow shovel: tree cleared and +${30 + n * 2} ❄`; break;
     case 3: addBuff('Advent frenzy', 'lps', 5, 45); msg = 'Light ×5 for 45 seconds'; break;
     default: addBuff('Advent taps', 'tap', 12, 20); msg = 'Taps ×12 for 20 seconds';
   }
-  toast(`Door ${n}: ${msg}`, HAT_COLORS[n % 8]);
+  toast(`Door ${n}: ${msg}. A present appeared under the tree.`, HAT_COLORS[n % 8]);
   renderDoors(); refreshAll();
 }
-function doorReady(n) {
-  const d = new Date();
-  return d.getMonth() !== 11 || d.getDate() >= n;
-}
+const heirGain = () => Math.max(1, Math.floor(Math.cbrt(S.run / 1e9)));
 function nextYear() {
-  const gain = Math.max(1, Math.floor(Math.cbrt(S.run / 1e9)));
-  S.heir += gain; S.years++;
+  const g = heirGain();
+  S.heir += g; S.years++;
   Object.assign(S, runFresh());
   recompute(); scene.reset(); lastPhase = -1; renderUps(true); refreshAll(); renderHats(); closeModal(); save();
-  toast(`A new year begins. +${gain} heirloom ornaments (+${gain * 10}% light, forever).`, '#c4a8ff');
+  toast(`A new year begins. +${g} heirloom ornaments (+${g * 10}% light, forever).`, '#c4a8ff');
 }
 
 // ═════════════ UI ═════════════
 function toast(text, col) {
   const el = document.createElement('div');
-  el.className = 'toast'; el.innerHTML = HAT(col) + `<span></span>`; el.lastChild.textContent = text;
+  el.className = 'toast'; el.innerHTML = HAT(col) + '<span></span>'; el.lastChild.textContent = text;
   $('#toasts').append(el);
   setTimeout(() => el.remove(), 3600);
   while ($('#toasts').children.length > 2) $('#toasts').firstChild.remove();
 }
-let tickTimer = 0;
+let tickTimer = 6;
 function ticker(text) {
-  const t = $('#tick');
+  const t = $('#ticker');
   t.style.opacity = 0;
-  setTimeout(() => { t.textContent = text; t.style.opacity = 1; }, 300);
-  tickTimer = 10;
+  setTimeout(() => { t.textContent = text; t.style.opacity = 1; }, 400);
+  tickTimer = 11;
 }
 function modal(html) { $('#mbox').innerHTML = html; $('#modal').hidden = false; }
 function closeModal() { $('#modal').hidden = true; }
@@ -513,12 +490,9 @@ function renderGens() {
       <span><b>???</b><small>Unlocks with “${PROJECTS[g.phase].name}”</small></span><span class="own">–</span></div>` : '').join('');
 }
 let upKey = '';
-function availableUps() {
-  return UPS.filter(u => !S.ups[u.id] && u.req(S)).sort((a, b) => a.cost - b.cost);
-}
+const availableUps = () => UPS.filter(u => !S.ups[u.id] && u.req(S)).sort((a, b) => a.cost - b.cost);
 function renderUps(force) {
-  const list = availableUps();
-  const key = list.map(u => u.id).join();
+  const list = availableUps(), key = list.map(u => u.id).join();
   if (key === upKey && !force) return;
   upKey = key;
   $('#ups').innerHTML = list.length ? list.map(u => `
@@ -526,8 +500,7 @@ function renderUps(force) {
     : `<div class="empty">${HAT()}<br>No upgrades yet. Keep building and tapping; new ones appear as you grow.</div>`;
 }
 function renderDoors() {
-  const y = new Date().getFullYear(), open = S.doors[y] || [];
-  const d = new Date();
+  const y = new Date().getFullYear(), open = S.doors[y] || [], d = new Date();
   $('#doorNote').textContent = d.getMonth() === 11 ? `December ${d.getDate()}: ${open.length} of 24 opened. A new door opens each day.` : `${open.length} of 24 opened. All doors are open outside December.`;
   $('#doors').innerHTML = Array.from({ length: 24 }, (_, k) => {
     const n = k + 1, o = open.includes(n), r = doorReady(n);
@@ -538,32 +511,38 @@ function renderHats() {
   const got = D.hatCount;
   $('#hatSum').innerHTML = `<div class="sum"><div><b>${got} / ${HATS.length}</b><small>hats · +${got * 2}% light</small></div>
     <div><b>${S.heir}</b><small>heirloom ornaments · +${S.heir * 10}% light</small></div></div>
-    ${S.ended ? `<div class="proj"><h3>${HAT('#c4a8ff')}Next year</h3><p>Start over with ${Math.max(1, Math.floor(Math.cbrt(S.run / 1e9)))} new heirloom ornaments. You keep your hats and heirlooms.</p><button class="big" data-nextyear>Begin next year</button></div>` : ''}`;
-  $('#hats').innerHTML = HATS.map(h => {
-    const ok = S.hats[h.id];
-    return `<div class="hatc ${ok ? '' : 'no'}">${HAT(h.col)}<b>${ok ? h.name : '???'}</b><small>${h.desc}</small></div>`;
-  }).join('');
+    ${S.ended ? `<div class="proj"><h3>${HAT('#c4a8ff')}Next year</h3><p>Start over with ${heirGain()} new heirloom ornaments. You keep your hats and heirlooms.</p><button class="big" data-nextyear>Begin next year</button></div>` : ''}`;
+  $('#hats').innerHTML = HATS.map(h => `<div class="hatc ${S.hats[h.id] ? '' : 'no'}">${HAT(h.col)}<b>${S.hats[h.id] ? h.name : '???'}</b><small>${h.desc}</small></div>`).join('');
   $('#stats').innerHTML = [[fmt(S.life), 'light, all time'], [fmt(S.allTaps), 'taps'], [fmt(S.shaken), 'snow shaken off'],
-    [S.caught, 'floating hats caught'], [S.wishes, 'wishes made'], [fmtTime(S.played), 'played']]
-    .map(([a, b]) => `<div><b>${a}</b><small>${b}</small></div>`).join('');
+    [S.caught, 'flying hats caught'], [S.wishes, 'wishes made'], [fmtTime(S.played), 'played']].map(([a, b]) => `<div><b>${a}</b><small>${b}</small></div>`).join('');
 }
 function refreshProject() {
   let html;
   if (S.phase < 4) {
     const p = PROJECTS[S.phase + 1];
-    html = `<div class="proj"><h3>${HAT()}Next chapter: ${p.name}</h3><p>${p.desc}</p><div class="bar"><i id="pbar"></i></div>
-      <button class="big" data-proj id="pbtn">Unlock · ${fmt(p.cost)}</button></div>`;
+    html = `<div class="proj"><h3>${HAT()}Next chapter: ${p.name}</h3><p>${p.desc}</p><div class="bar"><i id="pbar"></i></div><button class="big" data-proj id="pbtn">Unlock · ${fmt(p.cost)}</button></div>`;
   } else if (S.city < CITIES.length) {
     html = `<div class="proj"><h3>${HAT()}Sleigh route: ${S.city} of 24 cities lit</h3><p>Next stop: <b>${CITIES[S.city]}</b>. Light every city by Christmas morning.</p>
       <div class="bar"><i id="pbar"></i></div><button class="big" data-proj id="pbtn">Light ${CITIES[S.city]} · ${fmt(cityCost(S.city))}</button></div>`;
-  } else {
-    html = `<div class="proj"><h3>${HAT('#ffcf5c')}Every city is lit</h3><p>Merry Christmas! Keep the lights going, or begin next year from the Hats tab.</p></div>`;
-  }
+  } else html = `<div class="proj"><h3>${HAT('#ffcf5c')}Every city is lit</h3><p>Merry Christmas! Keep the lights going, or begin next year from the Hats tab.</p></div>`;
   if ($('#projSlot').dataset.k !== `${S.phase}-${S.city}`) { $('#projSlot').innerHTML = html; $('#projSlot').dataset.k = `${S.phase}-${S.city}`; }
-  const need = S.phase < 4 ? PROJECTS[S.phase + 1].cost : S.city < CITIES.length ? cityCost(S.city) : 0;
+  const need = projectCost();
   if (need) { $('#pbar').style.width = Math.min(100, S.light / need * 100) + '%'; $('#pbtn').disabled = S.light < need; }
 }
-let lastPhase = -1;
+function quickPick() {
+  const need = projectCost();
+  if (need && S.light >= need) return { label: S.phase < 4 ? `Unlock: ${PROJECTS[S.phase + 1].name}` : `Light ${CITIES[S.city]}`, cost: need, act: buyProject, ok: true };
+  let best = null;
+  GENS.forEach((g, i) => {
+    if (g.phase > S.phase) return;
+    const c = genCost(i, 1), ok = c <= S.light && (i !== SNOWMAN || snowCostFor(S.own[i], 1) <= S.snow);
+    const score = c / genLps(i);
+    if (ok && (!best || !best.ok || score < best.score)) best = { label: `Buy ${g.name.toLowerCase()}`, cost: c, act: () => buyGen(i, 1), ok, score, col: HAT_COLORS[i % 8] };
+    else if (!ok && (!best || (!best.ok && c < best.cost))) best = { label: `Next: ${g.name.toLowerCase()}`, cost: c, act: () => { }, ok, score };
+  });
+  return best;
+}
+let quick = null, lastPhase = -1;
 function refreshAll() {
   if (lastPhase !== S.phase) { lastPhase = S.phase; renderGens(); }
   const L = lps();
@@ -572,13 +551,11 @@ function refreshAll() {
   $('#cover').textContent = Math.round(S.cover * 100) + '%';
   $('#coverBar').style.width = S.cover * 100 + '%';
   $('#snow').textContent = fmt(S.snow);
-  let canBuy = 0;
   GENS.forEach((g, i) => {
     const el = document.getElementById('g' + i);
     if (!el) return;
     const n = bulk === 'max' ? Math.max(1, maxBuy(i)) : bulk;
     const c = genCost(i, n), sc = i === SNOWMAN ? snowCostFor(S.own[i], n) : 0, ok = c <= S.light && sc <= S.snow;
-    if (ok) canBuy++;
     el.classList.toggle('no', !ok);
     $('#go' + i).textContent = S.own[i];
     $('#gc' + i).textContent = (n > 1 ? `×${n} · ` : '') + fmt(c) + ' light' + (sc ? ` · ${fmt(sc)} ❄` : '');
@@ -589,18 +566,38 @@ function refreshAll() {
   let upsOk = 0;
   document.querySelectorAll('.up').forEach(b => { const ok = UP_BY_ID[b.dataset.up].cost <= S.light; b.classList.toggle('no', !ok); if (ok) upsOk++; });
   $('#nUps').textContent = upsOk || '';
-  $('#nBuild').textContent = '';
-  const y = new Date().getFullYear(), open = (S.doors[y] || []).length;
+  const y = new Date().getFullYear();
   let ready = 0; for (let n = 1; n <= 24; n++) if (doorReady(n) && !(S.doors[y] || []).includes(n)) ready++;
   $('#nDoors').textContent = ready || '';
   $('#buffs').innerHTML = S.buffs.map(b => `<span class="chip buff">${b.name} ${Math.ceil((b.until - Date.now()) / 1000)}s</span>`).join('');
   const now = new Date(), yy = now.getFullYear();
   let tgt = new Date(yy, 11, 25); if (now >= new Date(yy, 11, 26)) tgt = new Date(yy + 1, 11, 25);
   const ms = tgt - now;
-  $('#xmasChip').textContent = xmasDay() ? 'Christmas Day: all light ×2' : `${Math.floor(ms / 864e5)}d ${String(Math.floor(ms / 36e5) % 24).padStart(2, '0')}h ${String(Math.floor(ms / 6e4) % 60).padStart(2, '0')}m to Christmas`;
+  $('#xmasChip').textContent = xmasDay() ? 'Christmas Day: light ×2' : `${Math.floor(ms / 864e5)}d ${String(Math.floor(ms / 36e5) % 24).padStart(2, '0')}h to Christmas`;
+  quick = quickPick();
+  const q = $('#quick');
+  if (quick) { q.innerHTML = `${HAT(quick.col)}<span></span>`; q.lastChild.textContent = `${quick.label} · ${fmt(quick.cost)}`; q.disabled = !quick.ok; }
 }
 
-// tabs + clicks
+// sheet, tabs, clicks
+const sheet = $('#sheet');
+const desktop = () => window.matchMedia('(min-width: 900px)').matches;
+function sheetVisible() { return desktop() ? 0 : sheet.classList.contains('open') ? sheet.offsetHeight : sheet.querySelector('.grab').offsetHeight; }
+function layoutOverlays() {
+  const hud = $('#hud').offsetHeight;
+  document.documentElement.style.setProperty('--hud', hud + 'px');
+  const b = sheetVisible() + 10;
+  $('#ticker').style.bottom = b + 'px';
+  $('#hint').style.bottom = b + 30 + 'px';
+  scene.setFocus(hud - 14, sheetVisible() + 34, desktop() ? 400 : 0);
+}
+$('#sheetBtn').onclick = () => {
+  const open = sheet.classList.toggle('open');
+  $('#sheetBtn').textContent = open ? '▾ Hide' : '▴ Shop';
+  $('#sheetBtn').setAttribute('aria-expanded', open);
+  setTimeout(layoutOverlays, 10);
+};
+$('#quick').onclick = () => quick && quick.ok && quick.act();
 let tab = 'build';
 document.querySelector('.tabs').addEventListener('click', e => {
   const b = e.target.closest('[data-tab]'); if (!b) return;
@@ -611,7 +608,7 @@ document.querySelector('.tabs').addEventListener('click', e => {
   if (tab === 'hats') renderHats();
   if (tab === 'ups') renderUps(true);
 });
-$('#panel').addEventListener('click', e => {
+sheet.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.buy !== undefined) buyGen(+t.dataset.buy);
   else if (t.dataset.up) buyUp(t.dataset.up);
@@ -639,7 +636,7 @@ $('#bSettings').onclick = () => modal(`<h2>${HAT()}Settings</h2><p>Your game sav
 function showEnding() {
   modal(`<h2>${HAT('#ffcf5c')}Merry Christmas!</h2><p>Every city on the route is lit. The little star on top of your tree made the whole world bright.</p>
   <p>This run: ${fmt(S.run)} light, ${fmt(S.taps)} taps, ${fmtTime((Date.now() - S.runStart) / 1000)} since the first candle.</p>
-  <div class="mbtns"><button class="main" data-nextyear>Begin next year (+${Math.max(1, Math.floor(Math.cbrt(S.run / 1e9)))} heirlooms)</button><button data-close>Keep playing</button></div>`);
+  <div class="mbtns"><button class="main" data-nextyear>Begin next year (+${heirGain()} heirlooms)</button><button data-close>Keep playing</button></div>`);
 }
 
 // ═════════════ MUSIC BOX ═════════════
@@ -673,11 +670,11 @@ function bell(f, when, vol) {
 function schedule() {
   while (nextT < actx.currentTime + 0.5) {
     const [n, d] = MELODY[idx];
-    if (n) bell(NOTE[n] * 2, nextT, 0.8);
+    if (n) { bell(NOTE[n] * 2, nextT, 0.8); const delay = (nextT - actx.currentTime) * 1000; setTimeout(() => scene.note(), Math.max(0, delay)); }
     nextT += d * 0.46; idx = (idx + 1) % MELODY.length;
   }
 }
-function chime() { if (actx && S.music) bell([1046.5, 1174.7, 1318.5, 1568, 1760][(Math.random() * 5) | 0], actx.currentTime, 0.18); }
+function chime() { if (actx && S.music) bell([1046.5, 1174.7, 1318.5, 1568, 1760][(Math.random() * 5) | 0], actx.currentTime, 0.16); }
 function setMusic(on) {
   S.music = on && !!audio();
   clearInterval(mTimer);
@@ -686,207 +683,378 @@ function setMusic(on) {
 }
 $('#bMusic').onclick = () => setMusic(!S.music);
 
-// ═════════════ THE ASCII SCENE ═════════════
+// ═════════════ THE ASCII DIORAMA ═════════════
 const scene = (() => {
   const cv = $('#c'), ctx = cv.getContext('2d', { alpha: false });
   const mk = () => { const c = document.createElement('canvas'); return [c, c.getContext('2d')]; };
   const [layer, lx] = mk(), [bgc, bgx] = mk(), HALVES = [mk(), mk(), mk(), mk()];
   const FAMILY = '"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace';
-  const MINT = [90, 255, 190], CYAN = [80, 210, 255], VIOLET = [178, 128, 255], PINK = [255, 110, 180];
-  const GOLD = [255, 204, 96], WARM = [255, 220, 150], ICE = [175, 225, 255], RED = [236, 52, 74];
-  const SNOWC = [215, 230, 255], WHITE = [245, 245, 238], BARK = [120, 80, 50], HATR = [232, 52, 74], TRIM = [245, 245, 245];
+  // palette
+  const MINT = [90, 255, 190], CYAN = [80, 210, 255], VIOLET = [178, 128, 255], PINK = [255, 110, 180], GOLD = [255, 204, 96];
+  const WARM = [255, 222, 150], ICE = [175, 225, 255], RED = [236, 52, 74], WHITE = [245, 245, 238], SNOW = [222, 234, 255];
+  const BARK = [120, 80, 50], HATR = [228, 40, 64], TRIM = [250, 250, 250], SKIN = [238, 200, 165], BROWN = [150, 98, 58], DARK = [40, 40, 50];
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   const rnd = mulberry(1225);
   function hash(a, b, c) { let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1440662683) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; }
   const codes = s => [...s].map(ch => ch.charCodeAt(0));
-  const LOW = codes(".,:;'`"), MID = codes('^vx+=*o~'), HIGH = codes('%&#W@8$Xm');
-  const CH_CACHE = new Map(); const chr = c => { let s = CH_CACHE.get(c); if (!s) { s = String.fromCharCode(c); CH_CACHE.set(c, s); } return s; };
+  const LOW = codes(".,:;'`"), MID = codes('^vx+=*o~'), HIGH = codes('%&#W@8$Xm'), SCRAMBLE = codes('#%&@$*+=?/\\<>01');
+  const CH_CACHE = new Map(), chr = c => { let s = CH_CACHE.get(c); if (!s) { s = String.fromCharCode(c); CH_CACHE.set(c, s); } return s; };
+  const G0 = -1.2;                                   // ground height
 
-  // tree particles, grouped so purchases switch decorations on
-  const K_NEEDLE = 0, K_FIXED = 1, K_LIGHT = 2, K_BAUBLE = 3, K_CANDLE = 4, K_FLAME = 5, K_TINSEL = 6, K_HEIR = 7;
-  const G_CANDLE = 1, G_LIGHT = 2, G_BAUBLE = 3, G_TINSEL = 4, G_HEIR = 5;
+  // ── particle kinds and groups ──
+  const K_NEEDLE = 0, K_SOLID = 1, K_ROUND = 2, K_GLYPH = 3, K_LIGHT = 4, K_FLAME = 5, K_TINSEL = 6, K_GROUND = 7, K_WINDOW = 8, K_HEIR = 9;
+  const G_TREE = 0, G_CANDLE = 1, G_LIGHT = 2, G_BAUBLE = 3, G_TINSEL = 4, G_HEIR = 5, G_CAROLER = 6, G_SNOWMAN = 7, G_HOUSE = 8, G_DEER = 9, G_GIFT = 10, G_GROUND = 11;
+  const NG = 12, BORN = Array.from({ length: NG }, () => new Float64Array(160).fill(-1e9)), SEEN = new Int32Array(NG).fill(-1);
   const P = [];
-  const cone = u => 0.03 + 0.9 * u, tiered = u => cone(u) * (0.8 + 0.2 * ((u * 7) % 1)), Y = u => 1 - 2 * u;
-  function add(o) { const n = Math.hypot(o.nx || 0, o.ny || 0, o.nz || 0) || 1; o.nx = (o.nx || 0) / n; o.ny = (o.ny || 0) / n; o.nz = (o.nz || 0) / n; o.bias = o.bias || 0; o.s = (rnd() * 255) | 0; o.r = rnd(); o.g = o.g || 0; P.push(o); }
-  for (let i = 0; i < 200; i++) { const a = rnd() * 6.283; add({ k: K_NEEDLE, x: 0.08 * Math.cos(a), y: -1.2 + 0.24 * rnd(), z: 0.08 * Math.sin(a), nx: Math.cos(a), nz: Math.sin(a), c: BARK }); }
-  for (let i = 0; i < 6800; i++) {
-    const u = Math.pow(rnd(), 0.62), R = tiered(u), a = rnd() * 6.283, k = 1 - 0.42 * rnd() ** 2, r = R * k;
-    add({ k: K_NEEDLE, x: r * Math.cos(a), y: Y(u) - 0.07 * k * k * (0.4 + u), z: r * Math.sin(a), nx: Math.cos(a), ny: 0.45, nz: Math.sin(a),
-          c: [14 + 30 * rnd(), 104 + 85 * rnd(), 52 + 40 * rnd()], edge: k > 0.85 });
+  function push(list, o) {
+    const n = Math.hypot(o.nx, o.ny, o.nz) || 1; o.nx /= n; o.ny /= n; o.nz /= n;
+    o.s = (rnd() * 255) | 0; o.r = rnd(); o.bias = o.bias || 0; o.hn = o.hn ?? 0; list.push(o); return o;
   }
-  for (let i = 0; i < 60; i++) {
-    const u = 0.1 + 0.85 * ((i * 0.618) % 1), a = i * 2.39996, R = tiered(u) * 0.98;
-    const x = R * Math.cos(a), z = R * Math.sin(a), y = Y(u) - 0.02;
-    add({ k: K_CANDLE, g: G_CANDLE, i, x, y, z, nx: Math.cos(a), nz: Math.sin(a), c: [235, 225, 205], ch: 124, bias: -0.05 });
-    add({ k: K_FLAME, g: G_CANDLE, i, x, y: y + 0.05, z, nx: Math.cos(a), nz: Math.sin(a), c: GOLD, bias: -0.06, ph: rnd() * 6 });
+  // an emitter writes local points through a placement transform
+  function emitter(list, base, tf) {
+    const start = list.length;
+    const e = (x, y, z, nx, ny, nz, c, k, extra) => {
+      const [wx, wy, wz, wnx, wnz] = tf(x, y, z, nx, nz);
+      return push(list, Object.assign({ x: wx, y: wy, z: wz, nx: wnx, ny, nz: wnz, c, k, ly: y }, base, extra));
+    };
+    e.done = () => {   // normalise local height so each object can build itself up from the bottom
+      let lo = 1e9, hi = -1e9;
+      for (let j = start; j < list.length; j++) { lo = Math.min(lo, list[j].ly); hi = Math.max(hi, list[j].ly); }
+      for (let j = start; j < list.length; j++) list[j].hn = (list[j].ly - lo) / Math.max(1e-6, hi - lo);
+    };
+    return e;
+  }
+  const ID = (x, y, z, nx, nz) => [x, y, z, nx, nz];
+  function ringPlace(R, a, k = 1) {     // local +z faces outward, +x runs along the ring; k scales the object
+    const fx = Math.cos(a), fz = Math.sin(a), tx = -fz, tz = fx;
+    return (x, y, z, nx, nz) => [R * fx + k * (x * tx + z * fx), G0 + k * y, R * fz + k * (x * tz + z * fz), nx * tx + nz * fx, nx * tz + nz * fz];
+  }
+  // primitives
+  function sphere(e, cx, cy, cz, r, n, c, k = K_ROUND, sx = 1, sy = 1, extra) {
+    for (let j = 0; j < n; j++) { const yy = 1 - 2 * (j + 0.5) / n, rr = Math.sqrt(1 - yy * yy), th = j * 2.39996, nx = rr * Math.cos(th), nz = rr * Math.sin(th);
+      e(cx + r * sx * nx, cy + r * sy * yy, cz + r * nz, nx, yy, nz, c, k, extra); }
+  }
+  function cone(e, cx, cy, cz, r0, r1, h, n, c, k = K_SOLID) {
+    for (let j = 0; j < n; j++) { const u = rnd(), a = rnd() * 6.283, r = r0 + (r1 - r0) * u; e(cx + r * Math.cos(a), cy + h * u, cz + r * Math.sin(a), Math.cos(a), (r0 - r1) / h, Math.sin(a), c, k); }
+  }
+  function seg(e, x0, y0, z0, x1, y1, z1, n, c, k = K_GLYPH, ch) {
+    for (let j = 0; j <= n; j++) { const u = j / n; e(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, z0 + (z1 - z0) * u, 0, 1, 1, c, k, ch ? { ch } : undefined); }
+  }
+  function box(e, cx, cy, cz, w, h, d, step, colAt) {
+    const face = (nx, ny, nz, fn) => fn((x, y, z) => { const c = colAt(x - cx, y - cy, z - cz, nx, ny, nz); e(x, y, z, nx, ny, nz, c[0], c[1], c[2]); });
+    face(0, 1, 0, f => { for (let a = -w / 2; a <= w / 2 + 1e-9; a += step) for (let b = -d / 2; b <= d / 2 + 1e-9; b += step) f(cx + a, cy + h / 2, cz + b); });
+    for (const s of [-1, 1]) {
+      face(0, 0, s, f => { for (let a = -w / 2; a <= w / 2 + 1e-9; a += step) for (let y = -h / 2; y <= h / 2 + 1e-9; y += step) f(cx + a, cy + y, cz + s * d / 2); });
+      face(s, 0, 0, f => { for (let b = -d / 2; b <= d / 2 + 1e-9; b += step) for (let y = -h / 2; y <= h / 2 + 1e-9; y += step) f(cx + s * w / 2, cy + y, cz + b); });
+    }
+  }
+  // a 3D santa hat: red cone that flops sideways, white brim, white pompom
+  function hat(e, cx, cy, cz, s, lean = 1, coneCol = HATR, trim = TRIM) {
+    const n = Math.max(36, Math.round(s * s * 9000));
+    for (let j = 0; j < n; j++) {
+      const u = Math.pow(rnd(), 0.8), a = rnd() * 6.283, r = 0.52 * s * (1 - 0.88 * u), bend = lean * 0.55 * s * Math.pow(u, 2.4);
+      e(cx + r * Math.cos(a) + bend, cy + 0.12 * s + 1.15 * s * u - 0.3 * s * Math.pow(u, 4), cz + r * Math.sin(a), Math.cos(a), 0.4, Math.sin(a), coneCol, K_SOLID);
+    }
+    for (let j = 0; j < Math.max(20, n * 0.3); j++) {
+      const a = rnd() * 6.283, v = rnd() * 6.283, R = 0.56 * s + 0.1 * s * Math.cos(v);
+      e(cx + R * Math.cos(a), cy + 0.1 * s * Math.sin(v), cz + R * Math.sin(a), Math.cos(a), Math.sin(v), Math.sin(a), trim, K_ROUND);
+    }
+    sphere(e, cx + lean * 0.58 * s, cy + 0.98 * s, cz, 0.2 * s, Math.max(10, n * 0.25 | 0), trim, K_ROUND);
+  }
+
+  // ── the tree ──
+  const cone2 = u => 0.03 + 0.9 * u, tiered = u => cone2(u) * (0.8 + 0.2 * ((u * 7) % 1)), Y = u => 1 - 2 * u;
+  {
+    const e = emitter(P, { g: G_TREE, i: 0 }, ID);
+    for (let i = 0; i < 260; i++) { const a = rnd() * 6.283; e(0.085 * Math.cos(a), G0 + 0.24 * rnd(), 0.085 * Math.sin(a), Math.cos(a), 0, Math.sin(a), BARK, K_NEEDLE); }
+    for (let i = 0; i < 10500; i++) {
+      const u = Math.pow(rnd(), 0.62), R = tiered(u), a = rnd() * 6.283, k = 1 - 0.42 * rnd() ** 2, r = R * k;
+      e(r * Math.cos(a), Y(u) - 0.07 * k * k * (0.4 + u), r * Math.sin(a), Math.cos(a), 0.45, Math.sin(a),
+        [14 + 30 * rnd(), 104 + 85 * rnd(), 52 + 40 * rnd()], K_NEEDLE, { edge: k > 0.85 });
+    }
+    e.done();
+  }
+  for (let i = 0; i < 60; i++) {           // candles
+    const u = 0.1 + 0.85 * ((i * 0.618) % 1), a = i * 2.39996, R = tiered(u) * 0.98, x = R * Math.cos(a), z = R * Math.sin(a), y = Y(u) - 0.02;
+    const e = emitter(P, { g: G_CANDLE, i, bias: -0.05 }, ID);
+    seg(e, x, y - 0.03, z, x, y + 0.02, z, 3, [235, 225, 205], K_GLYPH, 124);
+    e(x, y + 0.055, z, Math.cos(a), 0, Math.sin(a), GOLD, K_FLAME, { ph: rnd() * 6, bias: -0.06 });
+    e.done();
   }
   const LIGHT_COLS = [WARM, WARM, PINK, CYAN, GOLD, VIOLET, RED];
   for (let i = 0; i < 140; i++) {
-    const u = 0.05 + 0.92 * ((i * 0.6180339) % 1), a = i * 2.39996 + 0.7, R = cone(u) * 0.97 + 0.02;
-    add({ k: K_LIGHT, g: G_LIGHT, i, x: R * Math.cos(a), y: Y(u), z: R * Math.sin(a), nx: Math.cos(a), nz: Math.sin(a),
-          c: LIGHT_COLS[i % LIGHT_COLS.length], ph: rnd() * 6.283, sp: 1.2 + 2.4 * rnd(), bias: -0.06 });
+    const u = 0.05 + 0.92 * ((i * 0.6180339) % 1), a = i * 2.39996 + 0.7, R = cone2(u) * 0.97 + 0.02;
+    push(P, { g: G_LIGHT, i, k: K_LIGHT, x: R * Math.cos(a), y: Y(u), z: R * Math.sin(a), nx: Math.cos(a), ny: 0, nz: Math.sin(a), c: LIGHT_COLS[i % 7], ph: rnd() * 6.283, sp: 1.2 + 2.4 * rnd(), bias: -0.06, hn: 0 });
   }
   const BAUBLE_COLS = [RED, GOLD, ICE, VIOLET, PINK, RED, CYAN];
   for (let b = 0; b < 28; b++) {
-    const u = 0.16 + 0.78 * ((b * 0.618 + 0.3) % 1), a = b * 2.39996 + 1.1, R = cone(u) * 0.93;
-    const cx = R * Math.cos(a), cy = Y(u) - 0.04, cz = R * Math.sin(a), br = 0.045 + 0.03 * u, c = BAUBLE_COLS[b % BAUBLE_COLS.length];
-    for (let j = 0; j < 50; j++) {
-      const yy = 1 - 2 * (j + 0.5) / 50, rr = Math.sqrt(1 - yy * yy), th = j * 2.39996, nx = rr * Math.cos(th), nz = rr * Math.sin(th);
-      add({ k: K_BAUBLE, g: G_BAUBLE, i: b, x: cx + br * nx, y: cy + br * yy, z: cz + br * nz, nx, ny: yy, nz, c, bias: -0.05 });
-    }
-    if (b % 3 === 0) {           // some baubles wear tiny hats
-      add({ k: K_FIXED, g: G_BAUBLE, i: b, x: cx, y: cy + br * 1.9, z: cz, nx: Math.cos(a), nz: Math.sin(a), c: HATR, ch: 94, bias: -0.08 });
-      add({ k: K_FIXED, g: G_BAUBLE, i: b, x: cx + 0.03 * Math.cos(a + 1.57), y: cy + br * 2.3, z: cz + 0.03 * Math.sin(a + 1.57), nx: Math.cos(a), nz: Math.sin(a), c: TRIM, ch: 42, bias: -0.09 });
-    }
+    const u = 0.16 + 0.78 * ((b * 0.618 + 0.3) % 1), a = b * 2.39996 + 1.1, R = cone2(u) * 0.93;
+    const cx = R * Math.cos(a), cy = Y(u) - 0.04, cz = R * Math.sin(a), br = 0.045 + 0.03 * u;
+    const e = emitter(P, { g: G_BAUBLE, i: b, bias: -0.05 }, ID);
+    sphere(e, cx, cy, cz, br, 55, BAUBLE_COLS[b % 7]);
+    if (b % 3 === 0) hat(e, cx, cy + br * 0.8, cz, br * 0.9, 1);   // some baubles wear tiny hats
+    e.done();
   }
-  for (let i = 0; i < 1400; i++) {
-    const s = i / 1400, u = 0.07 + 0.88 * s, a = s * 4.2 * 6.283 + 0.5, R = cone(u) * 0.97 + 0.015;
-    add({ k: K_TINSEL, g: G_TINSEL, u: s, x: R * Math.cos(a), y: Y(u) - 0.05 * Math.abs(Math.sin(a * 2.5)), z: R * Math.sin(a),
-          nx: Math.cos(a), ny: 0.3, nz: Math.sin(a), c: GOLD, ch: codes('~=-~')[i % 4], bias: -0.04 });
+  for (let i = 0; i < 1500; i++) {
+    const s = i / 1500, u = 0.07 + 0.88 * s, a = s * 4.2 * 6.283 + 0.5, R = cone2(u) * 0.97 + 0.015;
+    push(P, { g: G_TINSEL, i: 0, k: K_TINSEL, u: s, x: R * Math.cos(a), y: Y(u) - 0.05 * Math.abs(Math.sin(a * 2.5)), z: R * Math.sin(a),
+              nx: Math.cos(a), ny: 0.3, nz: Math.sin(a), c: GOLD, ch: codes('~=-~')[i % 4], bias: -0.04, hn: 0 });
   }
   for (let i = 0; i < 16; i++) {
-    const u = 0.2 + 0.7 * ((i * 0.618 + 0.1) % 1), a = i * 2.39996 + 2.2, R = cone(u) * 0.95;
-    add({ k: K_HEIR, g: G_HEIR, i, x: R * Math.cos(a), y: Y(u), z: R * Math.sin(a), nx: Math.cos(a), nz: Math.sin(a), c: [200, 150, 255], bias: -0.07 });
+    const u = 0.2 + 0.7 * ((i * 0.618 + 0.1) % 1), a = i * 2.39996 + 2.2, R = cone2(u) * 0.95;
+    const e = emitter(P, { g: G_HEIR, i, bias: -0.07 }, ID);
+    sphere(e, R * Math.cos(a), Y(u), R * Math.sin(a), 0.05, 40, [205, 160, 255], K_HEIR);
+    e.done();
+  }
+  // ── the snowy ground ──
+  for (let i = 0; i < 4200; i++) {
+    const rad = 2.85 * Math.sqrt(rnd()), a = rnd() * 6.283;
+    push(P, { g: G_GROUND, i: 0, k: K_GROUND, rad, x: rad * Math.cos(a), y: G0 + 0.03 * Math.sin(a * 5 + rad * 3) * Math.min(1, rad), z: rad * Math.sin(a),
+              nx: 0, ny: 1, nz: 0, c: SNOW, ch: codes('.,_.-')[i % 5], hn: 0 });
+  }
+  // ── presents under the tree (one per advent door) ──
+  const GIFT_COLS = [[RED, GOLD], [CYAN, TRIM], [VIOLET, GOLD], [GOLD, RED], [MINT, RED], [PINK, TRIM]];
+  for (let i = 0; i < 24; i++) {
+    const a = i * 2.39996 + 0.4, R = 0.42 + 0.33 * ((i * 0.37) % 1), w = 0.11 + 0.08 * ((i * 0.53) % 1), h = 0.08 + 0.07 * ((i * 0.71) % 1);
+    const [body, rib] = GIFT_COLS[i % 6], e = emitter(P, { g: G_GIFT, i, bias: -0.02 }, ringPlace(R, a));
+    box(e, 0, h / 2, 0, w, h, w * 0.9, 0.022, (x, y, z) => [Math.abs(x) < w * 0.12 || Math.abs(z) < w * 0.11 ? rib : body, K_SOLID]);
+    sphere(e, 0, h + 0.015, 0, 0.022, 10, rib);
+    e.done();
+  }
+  // ── the village: carolers, snowmen, houses, reindeer, each in a santa hat ──
+  const COATS = [RED, [70, 160, 110], [90, 120, 220], [200, 140, 60], [150, 90, 200]];
+  const SLOTS = { [G_CAROLER]: [1.32, 7, 0.15], [G_SNOWMAN]: [1.68, 7, 0.62], [G_DEER]: [2.08, 7, 1.05], [G_HOUSE]: [2.5, 9, 0.35] };
+  function build(g, i) {
+    const [R, n, off] = SLOTS[g], a = off + i * 6.283 / n + (i >= n ? 0.33 : 0), Rr = R + (i >= n ? 0.2 : 0);
+    const e = emitter(P, { g, i }, ringPlace(Rr, a, 1.3));
+    if (g === G_CAROLER) {
+      const coat = COATS[i % 5];
+      cone(e, 0, 0, 0, 0.085, 0.045, 0.27, 150, coat);
+      sphere(e, 0, 0.33, 0, 0.055, 45, SKIN);
+      for (let j = 0; j < 20; j++) { const t = j / 20 * 6.283; e(0.05 * Math.cos(t), 0.275, 0.05 * Math.sin(t), Math.cos(t), 0, Math.sin(t), [240, 240, 240], K_ROUND); }
+      box(e, 0, 0.2, 0.08, 0.07, 0.05, 0.01, 0.012, () => [GOLD, K_SOLID]);
+      hat(e, 0, 0.365, 0, 0.07, 1);
+    } else if (g === G_SNOWMAN) {
+      sphere(e, 0, 0.15, 0, 0.16, 110, SNOW); sphere(e, 0, 0.37, 0, 0.11, 70, SNOW); sphere(e, 0, 0.53, 0, 0.08, 45, SNOW);
+      seg(e, 0, 0.53, 0.08, 0, 0.52, 0.15, 3, [255, 140, 40], K_GLYPH, 62);
+      e(-0.03, 0.56, 0.075, 0, 0, 1, DARK, K_GLYPH, { ch: 46, bias: -0.01 }); e(0.03, 0.56, 0.075, 0, 0, 1, DARK, K_GLYPH, { ch: 46, bias: -0.01 });
+      for (const y of [0.33, 0.38, 0.43]) e(0, y, 0.11, 0, 0, 1, DARK, K_GLYPH, { ch: 111, bias: -0.01 });
+      seg(e, 0.1, 0.4, 0, 0.24, 0.5, 0, 5, BROWN, K_GLYPH, 47); seg(e, -0.1, 0.4, 0, -0.24, 0.5, 0, 5, BROWN, K_GLYPH, 92);
+      hat(e, 0, 0.59, 0, 0.09, 1);
+    } else if (g === G_DEER) {
+      sphere(e, 0, 0.27, 0, 0.1, 110, BROWN, K_ROUND, 1.7, 0.9);
+      for (const [x, z] of [[0.11, 0.04], [0.11, -0.04], [-0.11, 0.04], [-0.11, -0.04]]) seg(e, x, 0.22, z, x, 0, z, 5, [120, 80, 45], K_GLYPH, 124);
+      seg(e, 0.15, 0.3, 0, 0.21, 0.42, 0, 4, BROWN, K_SOLID);
+      sphere(e, 0.23, 0.44, 0, 0.048, 40, BROWN);
+      sphere(e, 0.285, 0.43, 0, 0.018, 8, [240, 50, 50]);
+      seg(e, 0.21, 0.48, 0.02, 0.17, 0.6, 0.06, 4, [220, 190, 140], K_GLYPH, 89); seg(e, 0.21, 0.48, -0.02, 0.17, 0.6, -0.06, 4, [220, 190, 140], K_GLYPH, 89);
+      hat(e, 0.22, 0.48, 0, 0.055, -1);
+    } else if (g === G_HOUSE) {
+      const wall = [[150, 92, 58], [124, 84, 62], [168, 118, 78]][i % 3];
+      box(e, 0, 0.13, 0, 0.36, 0.26, 0.3, 0.026, (x, y, z, nx, ny, nz) =>
+        nz > 0.5 && Math.abs(Math.abs(x) - 0.09) < 0.04 && Math.abs(y - 0.02) < 0.045 ? [WARM, K_WINDOW]
+          : nz > 0.5 && Math.abs(x) < 0.03 && y < -0.02 ? [[110, 60, 40], K_SOLID] : [wall, K_SOLID]);
+      hat(e, 0, 0.26, 0, 0.3, 1);                 // the roof is one big santa hat
+    }
+    e.done();
+  }
+  const BUILT = new Set();
+  function ensureBuilt(g, count) { for (let i = 0; i < count; i++) { const k = g * 1000 + i; if (!BUILT.has(k)) { BUILT.add(k); build(g, i); } } }
+  // ── actors that move on their own: the golden hat and the sleigh ──
+  const HATP = [], SLEIGHP = [];
+  { const e = emitter(HATP, { g: -1, i: 0 }, ID); hat(e, 0, -0.15, 0, 0.26, 1, GOLD, [255, 250, 230]); }
+  {
+    const e = emitter(SLEIGHP, { g: -1, i: 0 }, ID);
+    box(e, 0, 0.08, 0, 0.36, 0.13, 0.2, 0.024, (x, y) => [y > 0.04 ? GOLD : RED, K_SOLID]);
+    for (const z of [-0.08, 0.08]) { seg(e, -0.2, -0.02, z, 0.22, -0.02, z, 10, GOLD, K_GLYPH, 95); seg(e, 0.22, -0.02, z, 0.27, 0.06, z, 3, GOLD, K_GLYPH, 47); }
+    sphere(e, -0.08, 0.2, 0, 0.09, 60, [150, 100, 60]);
+    hat(e, -0.08, 0.27, 0, 0.09, -1);
+    for (const dx of [0.55, 0.85]) {
+      sphere(e, dx, 0.12, 0, 0.07, 60, BROWN, K_ROUND, 1.7, 0.9);
+      sphere(e, dx + 0.14, 0.22, 0, 0.035, 20, BROWN);
+      seg(e, dx + 0.14, 0.25, 0, dx + 0.1, 0.33, 0, 3, [220, 190, 140], K_GLYPH, 89);
+      hat(e, dx + 0.14, 0.25, 0, 0.04, -1);
+      for (const ox of [-0.07, 0.07]) seg(e, dx + ox, 0.08, 0, dx + ox, -0.04, 0, 3, [120, 80, 45], K_GLYPH, 124);
+    }
+    seg(e, 0.2, 0.1, 0, 0.5, 0.12, 0, 6, GOLD, K_GLYPH, 45);
   }
 
-  // grid
-  let W = 1, H = 1, DPR = 1, FS = 10, CW = 6, CH = 12, COLS = 1, ROWS = 1, offX = 0, offY = 0;
+  // ── block letters for chapter titles ──
+  const FONT = { A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100',
+    G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010', K: '101101110101101', L: '100100100100111',
+    M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100', Q: '010101101110011', R: '110101110101101',
+    S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101',
+    Y: '101101010010010', Z: '111001010100111' };
+
+  // ── grid state ──
+  let W = 1, H = 1, DPR = 1, FS = 9, CW = 5, CH = 10, COLS = 1, ROWS = 1, offX = 0, offY = 0;
   let ZB, CNT, CR, CG, CB, CHR, SEED;
-  let H0, CX, CY, SC, treeL, treeR, MOON, SKY = [], FLAKES = [], HILL = [], BACK = [], CONST = [], ROUTE = [];
-  const INF = 1e9, DIST = 9, TILT = 0.15;
+  let SKY = [], FLAKES = [];
+  const INF = 1e9, DIST = 9;
+  let TILT = 0.3;
   const LV = (() => { const v = [-0.55, 0.5, -0.67], n = Math.hypot(...v); return v.map(x => x / n); })();
+  const focus = { top: 100, bottom: 80, right: 0, left: 0 };
+  const cam = { halfW: 1.25, halfH: 1.45, cy: 0.05, groundR: 1.45, tilt: 0.3, ready: false };
+  let FX = 0, FY = 0, SC = 100, starC = 0, starR = 0;
 
   function resize() {
-    const r = cv.parentElement.getBoundingClientRect();
-    W = Math.max(1, r.width); H = Math.max(1, r.height); DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 2);
     for (const c of [cv, layer, bgc]) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); }
     let w = layer.width, h = layer.height;
     for (const [c] of HALVES) { w = Math.max(1, w >> 1); h = Math.max(1, h >> 1); c.width = w; c.height = h; }
-    FS = Math.max(8, Math.min(14, Math.round(Math.min(W, H * 1.25) / 44)));
+    FS = Math.max(7, Math.min(12, Math.round(Math.min(W / 56, H / 80))));
     lx.setTransform(DPR, 0, 0, DPR, 0, 0); lx.font = `500 ${FS}px ${FAMILY}`;
-    CW = lx.measureText('M').width; CH = Math.ceil(FS * 1.2);
-    COLS = Math.floor(W / CW); ROWS = Math.floor(H / CH);
-    offX = (W - COLS * CW) / 2; offY = (H - ROWS * CH) / 2;
+    CW = lx.measureText('M').width; CH = Math.ceil(FS * 1.16);
+    COLS = Math.ceil(W / CW); ROWS = Math.ceil(H / CH); offX = 0; offY = 0;
     const n = COLS * ROWS;
     ZB = new Float32Array(n); CNT = new Uint8Array(n); CHR = new Uint16Array(n); SEED = new Uint8Array(n);
     CR = new Uint8ClampedArray(n); CG = new Uint8ClampedArray(n); CB = new Uint8ClampedArray(n);
-    const ground = Math.max(4, Math.round(ROWS * 0.17));
-    H0 = ROWS - ground;
-    const baseY = offY + (H0 + 1) * CH, topY = offY + Math.max(4, ROWS * 0.2) * CH;
-    SC = Math.max(30, Math.min((baseY - topY) / 2.35, W * 0.86 / 2.1));
-    CX = W / 2; CY = baseY - 1.14 * SC;
-    treeL = Math.floor((CX - 0.98 * SC - offX) / CW); treeR = Math.ceil((CX + 0.98 * SC - offX) / CW);
-    const tc = (CX - offX) / CW, flat = 1.1 * SC / CW;
-    HILL = []; BACK = [];
-    for (let c = 0; c < COLS; c++) {
-      const f = Math.min(1, Math.abs(c - tc) / flat);
-      HILL[c] = H0 + Math.round(f * f * (0.8 * Math.sin(c * 0.11 + 0.6) + 0.5 * Math.sin(c * 0.27 + 2)));
-      BACK[c] = H0 - 2 - Math.round(1.6 * Math.sin(c * 0.06 + 1.3) + 0.9 * Math.sin(c * 0.17 + 0.2) + 0.8);
-    }
-    const mr = Math.max(2, Math.round(Math.min(COLS * 0.045, ROWS * 0.09 * CH / CW)));
-    MOON = { c: 2 + mr, r: Math.max(3, Math.round(mr * CW / CH) + 3), R: mr };
-    // constellations sit in the sky to either side of the tree
-    const shapes = [
-      { p: [[0, 4], [7, 4], [4, 0], [6, 1]], e: [[0, 1], [0, 2], [1, 2], [2, 3]] },                                   // a hat
-      { p: [[2, 0], [1, 2], [0, 4], [4, 4], [3, 2], [2, 5]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]] },             // a bell
-      { p: [[0, 1], [1, 0], [2, 0], [3, 1], [3, 5]], e: [[0, 1], [1, 2], [2, 3], [3, 4]] },                             // a candy cane
-      { p: [[3, 2], [3, 0], [3, 4], [0, 1], [6, 3], [0, 3], [6, 1]], e: [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6]] }, // a snowflake
-      { p: [[0, 1], [6, 1], [6, 4], [0, 4], [3, 0], [3, 1], [3, 4]], e: [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6]] }, // a gift
-      { p: [[1, 5], [1, 1], [2, 0], [4, 0], [4, 5], [0, 2]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [1, 5]] },       // a mitten
-    ];
-    const zones = [[1, Math.max(2, treeL - 2)], [Math.min(COLS - 3, treeR + 2), COLS - 1]];
-    const skyBottom = Math.max(4, H0 - 8);
-    CONST = shapes.map((sh, k) => {
-      const [a, b] = zones[k % 2], level = Math.floor(k / 2), sx = Math.max(1, Math.min(2, Math.floor((b - a) / 9)));
-      const c0 = a + Math.max(0, Math.floor((b - a - 7 * sx) * (level === 1 ? 0.8 : level === 2 ? 0.1 : 0.45)));
-      const r0 = Math.max(k % 2 ? 1 : MOON.r + Math.ceil(MOON.R * CW / CH) + 2, Math.round(2 + (skyBottom - 8) * [0.12, 0.45, 0.8][level]) + (k % 2 ? 1 : 0));
-      return sh.p.map(([x, y]) => [c0 + x * sx, r0 + y]).concat([sh.e]);
-    });
-    ROUTE = CITIES.map((_, k) => { const u = k / (CITIES.length - 1); return [Math.round(2 + u * (COLS - 5)), Math.round(1 + 2.5 * (1 - Math.sin(Math.PI * u)))]; });
-    SKY = []; for (let r = 0; r < H0; r++) for (let c = 0; c < COLS; c++) if (hash(c, r, 9) < 0.014) SKY.push({ c, r, ph: hash(c, r, 4) * 6.283, ch: hash(c, r, 5) < 0.7 ? 46 : 43 });
-    FLAKES = []; for (let i = 0, m = Math.round(n / 34); i < m; i++) FLAKES.push({ x: Math.random() * COLS, y: Math.random() * ROWS, v: Math.random(), ph: Math.random() * 6.283 });
+    SKY = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (hash(c, r, 9) < 0.012) SKY.push({ c, r, ph: hash(c, r, 4) * 6.283, ch: hash(c, r, 5) < 0.7 ? 46 : 43 });
+    FLAKES = []; for (let i = 0, m = Math.round(n / 40); i < m; i++) FLAKES.push({ x: Math.random() * COLS, y: Math.random() * ROWS, v: Math.random(), ph: Math.random() * 6.283 });
     bgx.setTransform(1, 0, 0, 1, 0, 0);
     const g = bgx.createLinearGradient(0, 0, 0, bgc.height);
-    g.addColorStop(0, '#03050d'); g.addColorStop(0.6, '#081130'); g.addColorStop(0.85, '#0c1736'); g.addColorStop(1, '#070b18');
+    g.addColorStop(0, '#02030a'); g.addColorStop(0.55, '#071029'); g.addColorStop(1, '#0b1533');
     bgx.fillStyle = g; bgx.fillRect(0, 0, bgc.width, bgc.height);
   }
-  new ResizeObserver(resize).observe(cv.parentElement);
+  window.addEventListener('resize', () => { resize(); layoutOverlays(); });
 
   function put(c, r, z, R, G, B, code) {
     if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return;
     const i = r * COLS + c;
     if (z < ZB[i]) { ZB[i] = z; CR[i] = R; CG[i] = G; CB[i] = B; CHR[i] = code; }
   }
-  function art(rows, c, r, z, colorAt) {
-    rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const ch = row[i]; if (ch === ' ') continue; const col = colorAt(ch, i, j); put(c + i, r + j, z, col[0], col[1], col[2], ch.charCodeAt(0)); } });
+
+  // effects state
+  let wob = 0, flashT = -9, noteT = -9, tFx = [], sparks = [], waves = [], puffs = [], banner = null, introT = fresh ? 0.1 : -99;
+  let hatEv = null, sleigh = null, shoot = null, cityFlash = -9, cityIdx = -1;
+  let hatNext = 25, sleighNext = 70, shootNext = 95;
+  let tNow = 0;
+
+  // shading → writes into these
+  let sR = 0, sG = 0, sB = 0, sCode = 0;
+  function shade(p, lam, fog, t, cover, lightDim) {
+    let [R, G, B] = p.c; sCode = 0;
+    switch (p.k) {
+      case K_NEEDLE: {
+        if (p.edge && p.r < cover * 0.75) { const f = 0.75 + 0.35 * lam; R = 225 * f; G = 235 * f; B = 255 * f; sCode = p.r < cover * 0.3 ? 42 : 46; }
+        else { const f = (0.3 + 0.85 * lam) * fog; R *= f; G *= f; B *= f; }
+        break;
+      }
+      case K_SOLID: { const f = (0.38 + 0.75 * lam) * fog; R *= f; G *= f; B *= f; sCode = lam > 0.7 ? 64 : lam > 0.45 ? 35 : lam > 0.2 ? 37 : 61; break; }
+      case K_ROUND: {
+        const f = (0.35 + 0.8 * lam) * fog;
+        if (lam > 0.88) { R = 255; G = 252; B = 245; sCode = 64; } else { R *= f; G *= f; B *= f; sCode = lam > 0.55 ? 79 : lam > 0.25 ? 111 : 58; }
+        break;
+      }
+      case K_GLYPH: { const f = (0.6 + 0.5 * lam) * fog; R *= f; G *= f; B *= f; sCode = p.ch; break; }
+      case K_FLAME: { const fl = 0.7 + 0.3 * Math.sin(t * 13 + p.ph) * Math.sin(t * 7.3 + p.ph * 2); R = 255 * fl * lightDim; G = (170 + 60 * fl) * fl * lightDim; B = 70 * fl * lightDim; sCode = fl > 0.8 ? 42 : 94; break; }
+      case K_LIGHT: { const b = (0.3 + 0.8 * Math.pow(0.5 + 0.5 * Math.sin(t * p.sp + p.ph), 2)) * lightDim; R *= b; G *= b; B *= b; sCode = b > 0.75 ? 42 : b > 0.45 ? 111 : 46; break; }
+      case K_TINSEL: {
+        const d = ((p.u * 3 - t * 0.25) % 1 + 1) % 1, pulse = d < 0.06 ? 1 - d / 0.06 : 0, f = (0.5 + 0.55 * lam) * fog;
+        R = R * f + (255 - R * f) * pulse; G = G * f + (250 - G * f) * pulse; B = B * f + (220 - B * f) * pulse; sCode = pulse > 0.4 ? 42 : p.ch; break;
+      }
+      case K_GROUND: { const f = 0.22 + 0.25 * Math.min(1, 1.3 - p.rad / 2.85) + 0.15 * fog; R *= f; G *= f; B *= f; sCode = p.ch; break; }
+      case K_WINDOW: { const f = 0.85 + 0.15 * Math.sin(t * 4 + p.s); R *= f; G *= f; B *= f; sCode = 35; break; }
+      case K_HEIR: { const f = 0.75 + 0.35 * Math.sin(t * 2 + p.i); R *= f; G *= f; B *= f; sCode = 64; break; }
+    }
+    sR = R; sG = G; sB = B;
   }
-  // a santa hat: red cone, white pompom, white brim
-  const hatColor = (cone = HATR) => ch => ch === '*' || ch === '(' || ch === ')' || ch === '=' ? TRIM : cone;
-  const HAT4 = [' /\\*', '(==)'];
 
-  // state for effects
-  let wob = 0, flashT = -9, tFx = [], sparks = [], pops = [], hatEv = null, sleigh = null, shoot = null;
-  let hatNext = performance.now() / 1000 + 25, sleighNext = performance.now() / 1000 + 60, shootNext = performance.now() / 1000 + 90;
+  function project(x1, y, z1, ct, st) {     // x1/z1 already turned; returns [col, row, depth]
+    const y2 = y * ct + z1 * st, z2 = -y * st + z1 * ct, k = DIST / (DIST + z2);
+    return [(FX + x1 * SC * k) / CW, (FY - (y2 - cam.cy) * SC * k) / CH, z2];
+  }
 
-  function plotTree(t) {
-    const rot = t * 0.35 + Math.sin(t * 28) * wob * 0.08, cr = Math.cos(rot), sr = Math.sin(rot), ct = Math.cos(TILT), st = Math.sin(TILT);
-    const [LX, LY, LZ] = LV, cover = S.cover;
-    const vis = [0, Math.min(60, S.own[0]), Math.min(140, S.own[1] * 2), Math.min(28, Math.ceil(S.own[2] / 2)), Math.min(1, S.own[3] / 30), Math.min(16, S.heir)];
-    const lightDim = 1 - 0.6 * cover;
+  function plotWorld(t) {
+    const rot = t * 0.3 + Math.sin(t * 26) * wob * 0.05, cr = Math.cos(rot), sr = Math.sin(rot), ct = Math.cos(TILT), st = Math.sin(TILT);
+    const [LX, LY, LZ] = LV, cover = S.cover, lightDim = 1 - 0.6 * cover;
+    const counts = [1, Math.min(60, S.own[0]), Math.min(140, S.own[1] * 2), Math.min(28, Math.ceil(S.own[2] / 2)), 0, Math.min(16, S.heir),
+                    Math.min(14, S.own[4]), Math.min(14, S.own[5]), Math.min(18, S.own[6]), Math.min(14, S.own[7]), Math.min(24, doorsOpened()), 1];
+    for (const g of [G_CAROLER, G_SNOWMAN, G_HOUSE, G_DEER]) ensureBuilt(g, counts[g]);
+    for (let g = 1; g < NG; g++) {                  // anything new builds itself up
+      if (SEEN[g] < 0) { SEEN[g] = counts[g]; continue; }
+      if (counts[g] > SEEN[g]) { for (let i = SEEN[g]; i < counts[g]; i++) { BORN[g][i] = t + (i - SEEN[g]) * 0.08; waves.push({ t0: t + (i - SEEN[g]) * 0.08, g, i }); } }
+      SEEN[g] = counts[g];
+    }
+    const tin = Math.min(1, S.own[3] / 30);
+    tinShown += (tin - tinShown) * 0.04;
     for (let n = 0; n < P.length; n++) {
       const p = P[n];
-      if (p.g) { if (p.g === G_TINSEL) { if (p.u > vis[4]) continue; } else if (p.i >= vis[p.g]) continue; }
+      let white = 0;
+      if (p.g === G_TINSEL) { if (p.u > tinShown) continue; if (p.u > tinShown - 0.02 && tinShown < tin - 0.001) white = 1; }
+      else if (p.g === G_GROUND) { if (p.rad > cam.groundR) continue; }
+      else if (p.g === G_TREE) {
+        if (introT > 0) { const rev = (t - introT) / 2.6; if (rev < 1.05) { if (p.hn > rev) continue; if (p.hn > rev - 0.06) white = 1; } }
+      } else {
+        if (p.i >= counts[p.g]) continue;
+        const age = t - BORN[p.g][p.i];
+        if (age < 0) continue;
+        if (age < 0.9) { const rev = 1 - Math.pow(1 - age / 0.9, 2); if (p.hn > rev) continue; if (p.hn > rev - 0.15) white = 1; }
+      }
       const x1 = p.x * cr - p.z * sr, z1 = p.x * sr + p.z * cr;
       const y2 = p.y * ct + z1 * st, z2 = -p.y * st + z1 * ct, k = DIST / (DIST + z2);
-      const c = Math.floor((CX + x1 * SC * k - offX) / CW), r = Math.floor((CY - y2 * SC * k - offY) / CH);
+      const c = Math.floor((FX + x1 * SC * k) / CW), r = Math.floor((FY - (y2 - cam.cy) * SC * k) / CH);
       if (c < 0 || c >= COLS || r < 0 || r >= ROWS) continue;
       const i = r * COLS + c, z = z2 + p.bias;
+      if (p.k === K_NEEDLE) CNT[i]++;
+      if (z >= ZB[i]) continue;
       const nx1 = p.nx * cr - p.nz * sr, nz1 = p.nx * sr + p.nz * cr;
-      const lam = Math.max(0, nx1 * LX + (p.ny * ct + nz1 * st) * LY + (-p.ny * st + nz1 * ct) * LZ), fog = 1 - 0.16 * z2;
-      let [R, G, B] = p.c, code = 0;
-      switch (p.k) {
-        case K_NEEDLE: {
-          CNT[i]++;
-          if (p.edge && p.r < cover * 0.75) { const f = 0.75 + 0.35 * lam; R = 225 * f; G = 235 * f; B = 255 * f; code = p.r < cover * 0.3 ? 42 : 46; }
-          else { const f = (0.3 + 0.85 * lam) * fog; R *= f; G *= f; B *= f; if (z < ZB[i]) SEED[i] = p.s; }
-          break;
-        }
-        case K_FIXED: case K_CANDLE: { const f = (0.6 + 0.5 * lam) * fog; R *= f; G *= f; B *= f; code = p.ch; break; }
-        case K_FLAME: { const fl = 0.7 + 0.3 * Math.sin(t * 13 + p.ph) * Math.sin(t * 7.3 + p.ph * 2); R = 255 * fl * lightDim; G = (170 + 60 * fl) * fl * lightDim; B = 70 * fl * lightDim; code = fl > 0.8 ? 42 : 94; break; }
-        case K_LIGHT: {
-          const b = (0.3 + 0.8 * Math.pow(0.5 + 0.5 * Math.sin(t * p.sp * (xmasDay() ? 2 : 1) + p.ph), 2)) * lightDim;
-          R *= b; G *= b; B *= b; code = b > 0.75 ? 42 : b > 0.45 ? 111 : 46; break;
-        }
-        case K_BAUBLE: {
-          const f = (0.35 + 0.8 * lam) * fog;
-          if (lam > 0.86) { R = 255; G = 252; B = 245; code = 64; } else { R *= f; G *= f; B *= f; code = lam > 0.5 ? 79 : lam > 0.2 ? 111 : 58; }
-          break;
-        }
-        case K_TINSEL: {
-          const d = ((p.u * 3 - t * 0.25) % 1 + 1) % 1, pulse = d < 0.06 ? 1 - d / 0.06 : 0, f = (0.5 + 0.55 * lam) * fog;
-          R = R * f + (255 - R * f) * pulse; G = G * f + (250 - G * f) * pulse; B = B * f + (220 - B * f) * pulse; code = pulse > 0.4 ? 42 : p.ch; break;
-        }
-        case K_HEIR: { const f = 0.8 + 0.3 * Math.sin(t * 2 + p.i); R *= f; G *= f; B *= f; code = 64; break; }
+      const lam = Math.max(0, nx1 * LX + (p.ny * ct + nz1 * st) * LY + (-p.ny * st + nz1 * ct) * LZ);
+      shade(p, lam, 1 - 0.14 * z2, t, cover, lightDim);
+      if (white) { sR = 235; sG = 250; sB = 255; if (!sCode) sCode = 42; }
+      ZB[i] = z; CR[i] = sR; CG[i] = sG; CB[i] = sB; CHR[i] = sCode; SEED[i] = p.s;
+    }
+    // the star, in its hat
+    const ys = 1.12, [scol, srow, sz] = project(0, ys, 0, ct, st);
+    starC = scol; starR = srow;
+    const glow = 0.55 + 0.45 * Math.min(1, Math.log10(1 + lps()) / 9), pulse = Math.max(Math.exp(-(t - flashT) * 2.5), 0.6 * Math.exp(-(t - noteT) * 5));
+    const intro = introT > 0 ? Math.min(1, Math.max(0, (t - introT - 2.4) / 0.6)) : 1;
+    if (intro > 0) {
+      const pop = intro < 1 ? 1 + 2.7 * Math.pow(intro - 1, 3) + 1.7 * Math.pow(intro - 1, 2) : 1;
+      const Rr = Math.max(CW * 2.4, 0.2 * SC) * pop * (1 + 0.04 * Math.sin(t * 3) + 0.25 * pulse), px = scol * CW, py = srow * CH;
+      let top = 1e9;
+      for (let r = Math.floor((py - Rr) / CH); r <= Math.ceil((py + Rr) / CH); r++) for (let c = Math.floor((px - Rr) / CW); c <= Math.ceil((px + Rr) / CW); c++) {
+        const dx = (c + 0.5) * CW - px, dy = (r + 0.5) * CH - py;
+        if (!inStar(dx, dy, Rr)) continue;
+        top = Math.min(top, r);
+        const core = Math.hypot(dx, dy) < Rr * 0.4, f = glow * (0.9 + 0.15 * Math.sin(t * 4 + c)) + 0.35 * pulse;
+        put(c, r, sz - 0.5, 255 * f, (core ? 245 : 205) * f, (core ? 190 : 90) * f, core ? 64 : 35);
       }
-      if (z < ZB[i]) { ZB[i] = z; CR[i] = R; CG[i] = G; CB[i] = B; CHR[i] = code; }
+      hat2d(px, top * CH + CH * 0.6, Rr * 0.62, sz - 0.6);
+      // rays on milestones and notes
+      const flash = Math.max(intro < 1 ? 1 : 0, Math.exp(-(t - flashT) * 1.5), Math.max(0, 1 - ((t * 0.25) % 1) * 4) * 0.6);
+      if (flash > 0.05) for (let j = 0; j < 8; j++) {
+        const th = j * Math.PI / 4 + Math.PI / 8, dx = Math.sin(th), dy = -Math.cos(th), code = Math.abs(dx) < 0.45 ? 124 : Math.abs(dy) < 0.45 ? 45 : dx * dy < 0 ? 47 : 92;
+        for (let d = Rr * 1.2; d < Rr * (1.4 + 2 * flash); d += Math.min(CW, CH) * 0.7) {
+          const f = flash * (1 - (d - Rr) / (Rr * 3.6));
+          put(Math.floor((px + dx * d) / CW), Math.floor((py + dy * d) / CH), sz - 0.4, 255 * f, 215 * f, 120 * f, code);
+        }
+      }
     }
-    // the star, wearing its hat
-    const ys = 1.12, z2 = -ys * st, kk = DIST / (DIST + z2), px = CX, py = CY - ys * ct * SC * kk;
-    const glow = 0.55 + 0.45 * Math.min(1, Math.log10(1 + lps()) / 9), pulse = Math.exp(-(t - flashT) * 3);
-    const Rr = Math.max(CW * 1.6, 0.16 * SC) * (1 + 0.04 * Math.sin(t * 3) + 0.25 * pulse);
-    const c0 = Math.floor((px - Rr - offX) / CW), c1 = Math.ceil((px + Rr - offX) / CW), r0 = Math.floor((py - Rr - offY) / CH), r1 = Math.ceil((py + Rr - offY) / CH);
-    let top = r1;
-    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
-      const dx = offX + (c + 0.5) * CW - px, dy = offY + (r + 0.5) * CH - py;
-      if (!inStar(dx, dy, Rr)) continue;
-      top = Math.min(top, r);
-      const core = Math.hypot(dx, dy) < Rr * 0.4, f = glow * (0.9 + 0.15 * Math.sin(t * 4 + c)) + 0.3 * pulse;
-      put(c, r, z2 - 0.5, 255 * f, (core ? 245 : 205) * f, (core ? 190 : 90) * f, core ? 64 : 35);
+    // ripples across the snow when you tap or something new arrives
+    for (let k = waves.length - 1; k >= 0; k--) {
+      const w = waves[k], age = t - w.t0;
+      if (age < 0) continue;
+      if (age > 0.9) { waves.splice(k, 1); continue; }
+      const rad = 0.2 + age * 3.2, f = 1 - age / 0.9, n = 120;
+      for (let j = 0; j < n; j++) {
+        const a = j / n * 6.283, x = rad * Math.cos(a), z = rad * Math.sin(a);
+        const [c, r, zz] = project(x, G0 + 0.01, z, ct, st);
+        put(Math.floor(c), Math.floor(r), zz - 0.02, 255 * f, 210 * f, 120 * f, f > 0.5 ? 111 : 46);
+      }
     }
-    const sc = Math.round((px - offX) / CW);
-    art(HAT4, sc - 1, top - 2, z2 - 0.6, hatColor());
+    // snow knocked off the branches
+    for (let k = puffs.length - 1; k >= 0; k--) {
+      const q = puffs[k], dt = 1 / 30;
+      q.vy -= 3.2 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.life -= dt;
+      if (q.y < G0) { q.y = G0; q.vx *= 0.3; q.vz *= 0.3; q.vy = 0; }
+      if (q.life <= 0) { puffs.splice(k, 1); continue; }
+      const x1 = q.x * cr - q.z * sr, z1 = q.x * sr + q.z * cr, [c, r, zz] = project(x1, q.y, z1, ct, st), f = Math.min(1, q.life * 1.5);
+      put(Math.floor(c), Math.floor(r), zz - 0.03, 230 * f, 240 * f, 255 * f, q.y > G0 + 0.01 ? 42 : 46);
+    }
   }
+  let tinShown = Math.min(1, S.own[3] / 30);
   const STAR_POLY = [...Array(10)].map((_, j) => [j % 2 ? 0.42 : 1, j * Math.PI / 5]);
   function inStar(dx, dy, R) {
     let inside = false;
@@ -898,112 +1066,130 @@ const scene = (() => {
     return inside;
   }
 
-  function line(a, b, z, col, code) {
-    let [x0, y0] = a; const [x1, y1] = b, dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
-    let err = dx + dy;
-    for (let guard = 0; guard < 200; guard++) {
-      put(x0, y0, z, col[0], col[1], col[2], code);
-      if (x0 === x1 && y0 === y1) break;
-      const e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; }
+  // flying things live in camera space so they always cross the view
+  function plotActor(list, px, py, pz, yaw, z0, bbox) {
+    const cr = Math.cos(yaw), sr = Math.sin(yaw), ct = Math.cos(TILT), st = Math.sin(TILT), [LX, LY, LZ] = LV;
+    bbox.c0 = 1e9; bbox.c1 = -1e9; bbox.r0 = 1e9; bbox.r1 = -1e9;
+    for (const p of list) {
+      const x1 = p.x * cr - p.z * sr + px, z1 = p.x * sr + p.z * cr + pz, y = p.y + py;
+      const [cf, rf, zz] = project(x1, y, z1, ct, st), c = Math.floor(cf), r = Math.floor(rf);
+      bbox.c0 = Math.min(bbox.c0, c); bbox.c1 = Math.max(bbox.c1, c); bbox.r0 = Math.min(bbox.r0, r); bbox.r1 = Math.max(bbox.r1, r);
+      if (c < 0 || c >= COLS || r < 0 || r >= ROWS) continue;
+      const nx1 = p.nx * cr - p.nz * sr, nz1 = p.nx * sr + p.nz * cr;
+      const lam = Math.max(0, nx1 * LX + (p.ny * ct + nz1 * st) * LY + (-p.ny * st + nz1 * ct) * LZ);
+      shade(p, lam, 1, tNow, 0, 1);
+      put(c, r, zz + z0, sR, sG, sB, sCode);
+    }
+  }
+  function events(t, dt) {
+    if (!hatEv && t > hatNext) hatEv = { t0: t, dir: Math.random() < 0.5 ? 1 : -1, h: 0.6 + Math.random() * 0.7, bb: {} };
+    if (hatEv) {
+      const u = (t - hatEv.t0) / 12;
+      if (u > 1) { hatEv = null; hatNext = t + (70 + Math.random() * 90) * D.hatRate; }
+      else {
+        const span = cam.halfW * 1.6;
+        plotActor(HATP, hatEv.dir * (-span + 2 * span * u), hatEv.h + 0.15 * Math.sin(t * 2.2), -1.4, t * 2.5, -30, hatEv.bb);
+        if (Math.random() < 0.6) sparks.push({ x: (hatEv.bb.c0 + hatEv.bb.c1) / 2, y: hatEv.bb.r1, vx: -hatEv.dir * 3, vy: 1, life: 0.9, c: GOLD, z: -29 });
+      }
+    }
+    if (S.phase >= 2 && !sleigh && t > sleighNext) sleigh = { t0: t, bb: {} };
+    if (sleigh) {
+      const u = (t - sleigh.t0) / 14;
+      if (u > 1) { sleigh = null; sleighNext = t + 140 + Math.random() * 100; }
+      else {
+        const th = -0.6 + u * 4.2, R = 2.1;          // an orbit around and above the diorama
+        plotActor(SLEIGHP, R * Math.cos(th), 0.8 + 0.12 * Math.sin(th * 3), R * Math.sin(th) * 0.8, -th - Math.PI / 2, 0, sleigh.bb);
+        if (Math.random() < 0.7) sparks.push({ x: (sleigh.bb.c0 + sleigh.bb.c1) / 2 + (Math.random() - 0.5) * 6, y: sleigh.bb.r1, vx: (Math.random() - 0.5) * 3, vy: 1.5, life: 1, c: [GOLD, WARM, ICE][(Math.random() * 3) | 0], z: 1 });
+      }
+    }
+    if (!shoot && t > shootNext) shoot = { t0: t, c: COLS * (0.35 + Math.random() * 0.6), r: focus.top / CH + 1 + Math.random() * 6 };
+    if (shoot) {
+      const u = t - shoot.t0;
+      if (u > 1.8) { shoot = null; shootNext = t + (150 + Math.random() * 120) * D.starRate; }
+      else {
+        shoot.hc = shoot.c - u * 26; shoot.hr = shoot.r + u * 7;
+        for (let j = 0; j < 12; j++) { const f = (1 - j / 12) * (1 - u / 2); put(Math.round(shoot.hc + j * 2.2), Math.round(shoot.hr - j * 0.6), 6e8, 230 * f, 240 * f, 255 * f, j ? (j < 4 ? 45 : 46) : 42); }
+      }
     }
   }
 
+  function line(a, b, z, col, code) {
+    let [x0, y0] = a; const [x1, y1] = b, dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    for (let g = 0; g < 300; g++) { put(x0, y0, z, col[0], col[1], col[2], code); if (x0 === x1 && y0 === y1) break; const e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; } }
+  }
+  const CONST = [
+    { p: [[0, 4], [7, 4], [4, 0], [6, 1]], e: [[0, 1], [0, 2], [1, 2], [2, 3]] },
+    { p: [[2, 0], [1, 2], [0, 4], [4, 4], [3, 2], [2, 5]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]] },
+    { p: [[0, 1], [1, 0], [2, 0], [3, 1], [3, 5]], e: [[0, 1], [1, 2], [2, 3], [3, 4]] },
+    { p: [[3, 2], [3, 0], [3, 4], [0, 1], [6, 3], [0, 3], [6, 1]], e: [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6]] },
+    { p: [[0, 1], [6, 1], [6, 4], [0, 4], [3, 0], [3, 1], [3, 4]], e: [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6]] },
+    { p: [[1, 5], [1, 1], [2, 0], [4, 0], [4, 5], [0, 2]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [1, 5]] },
+  ];
   function plotSky(t) {
     for (const s of SKY) { const b = 0.2 + 0.45 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.6 + s.ph), 3); put(s.c, s.r, 9e8, 200 * b, 215 * b, 255 * b, s.ch); }
-    // the moon, in a hat
-    const { c: mc, r: mr, R } = MOON, ry = R * CW / CH;
+    const top = Math.floor(focus.top / CH), leftC = Math.floor(focus.left / CW), rightC = Math.floor((W - focus.right) / CW);
+    // the moon in its hat
+    const R = Math.max(3, Math.round(Math.min(COLS * 0.05, 6))), ry = R * CW / CH, mc = leftC + R + 2, mr = Math.round(top + 2 * ry + 4);
+    MOON = { c: mc, r: mr, R };
     for (let r = Math.floor(mr - ry - 1); r <= mr + ry + 1; r++) for (let c = mc - R - 1; c <= mc + R + 1; c++) {
       const dx = (c - mc) / R, dy = (r - mr) / ry, d = dx * dx + dy * dy;
       if (d > 1) continue;
       const crater = hash(c, r, 11) < 0.16 && d < 0.75, lit = Math.max(0, Math.min(1, 0.45 + 0.6 * (-dx * 0.6 - dy * 0.5) + 0.3 * (1 - d))), b = (crater ? 0.6 : 1) * (0.55 + 0.45 * lit);
       put(c, r, 7e8, 232 * b, 236 * b, 255 * b, crater ? 111 : d > 0.7 ? 35 : 64);
     }
-    art(HAT4, mc - 1, Math.round(mr - ry) - 2, 6.9e8, hatColor());
-    // aurora, once the sky is awake
+    hat2d((mc + 0.5) * CW, (mr - ry + 0.6) * CH, R * CW * 0.75, 6.9e8);
     if (S.phase >= 3) {
       const amt = 0.25 + 0.75 * Math.min(1, S.own[8] / 25);
       for (let k = 0; k < 2; k++) {
-        const base = 1 + k * 4;
-        for (let c = 0; c < COLS; c++) {
-          const topr = base + 1.6 * Math.sin(c * 0.05 + t * 0.25 + k * 2) + Math.sin(c * 0.12 - t * 0.45 + k);
+        const base = top + 1 + k * 5;
+        for (let c = leftC; c < rightC; c++) {
+          const tr = base + 1.6 * Math.sin(c * 0.05 + t * 0.25 + k * 2) + Math.sin(c * 0.12 - t * 0.45 + k);
           const inten = amt * Math.max(0, Math.pow(0.5 + 0.5 * Math.sin(c * 0.08 + t * 0.6 + k * 2.5), 2) * (0.55 + 0.45 * Math.sin(c * 0.023 - t * 0.2 + k)));
           if (inten < 0.05) continue;
-          const len = 3 + 7 * inten, hue = (c / COLS + k * 0.35) % 1, col = hue < 0.5 ? mix(MINT, CYAN, hue * 2) : mix(CYAN, VIOLET, hue * 2 - 1);
-          for (let j = 0; j < len; j++) {
-            const b = inten * Math.pow(1 - j / len, 1.6) * 0.8;
-            if (b < 0.07) continue;
-            put(c, Math.round(topr) + j, 8e8, col[0] * b, col[1] * b, col[2] * b, b > 0.5 ? 124 : b > 0.3 ? 33 : b > 0.15 ? 58 : 46);
-          }
+          const len = 4 + 9 * inten, hue = (c / COLS + k * 0.35) % 1, col = hue < 0.5 ? mix(MINT, CYAN, hue * 2) : mix(CYAN, VIOLET, hue * 2 - 1);
+          for (let j = 0; j < len; j++) { const b = inten * Math.pow(1 - j / len, 1.6) * 0.75; if (b < 0.07) continue; put(c, Math.round(tr) + j, 8e8, col[0] * b, col[1] * b, col[2] * b, b > 0.5 ? 124 : b > 0.3 ? 33 : b > 0.15 ? 58 : 46); }
         }
       }
-      // constellations, one shape per few bought
-      const lit = Math.min(CONST.length, Math.ceil(S.own[9] / 4));
+      const lit = Math.min(CONST.length, Math.ceil(S.own[9] / 4)), sideW = Math.max(8, Math.floor(starC - leftC - 6));
       for (let k = 0; k < lit; k++) {
-        const pts = CONST[k], edges = pts[pts.length - 1], col = [[255, 214, 120], [190, 170, 255], [150, 230, 255]][k % 3];
-        for (const [a, b] of edges) line(pts[a], pts[b], 5e8, col.map(v => v * 0.35), 46);
-        for (let j = 0; j < pts.length - 1; j++) { const f = 0.8 + 0.2 * Math.sin(t * 3 + j); put(pts[j][0], pts[j][1], 4.9e8, col[0] * f, col[1] * f, col[2] * f, 42); }
+        const sh = CONST[k], left = k % 2 === 0, level = Math.floor(k / 2), sx = sideW > 22 ? 2 : 1;
+        const c0 = left ? leftC + 2 + (level === 1 ? Math.floor(sideW * 0.45) : 0) : rightC - 9 * sx - (level === 1 ? Math.floor(sideW * 0.45) : 0);
+        const r0 = Math.round(top + (left ? 2 * ry + 6 : 4) + level * 7);
+        const pts = sh.p.map(([x, y]) => [c0 + x * sx, r0 + y]), col = [[255, 214, 120], [190, 170, 255], [150, 230, 255]][k % 3];
+        for (const [a, b] of sh.e) line(pts[a], pts[b], 5e8, col.map(v => v * 0.35), 46);
+        pts.forEach((pt, j) => { const f = 0.8 + 0.2 * Math.sin(t * 3 + j); put(pt[0], pt[1], 4.9e8, col[0] * f, col[1] * f, col[2] * f, 42); });
       }
     }
-    // the sleigh route, on christmas eve
     if (S.phase >= 4) {
-      for (let k = 0; k < ROUTE.length - 1; k++) line(ROUTE[k], ROUTE[k + 1], 3e8, k < S.city - 1 ? [200, 160, 70] : [45, 55, 85], k < S.city - 1 ? 45 : 46);
-      ROUTE.forEach(([c, r], k) => {
-        if (k < S.city) put(c, r, 2.9e8, 255, 214, 110, 42);
+      const n = CITIES.length, route = CITIES.map((_, k) => { const u = k / (n - 1); return [Math.round(leftC + 3 + u * (rightC - leftC - 6)), Math.round(top + 1 + 3 * (1 - Math.sin(Math.PI * u)))]; });
+      for (let k = 0; k < n - 1; k++) line(route[k], route[k + 1], 3e8, k < S.city - 1 ? [200, 160, 70] : [45, 55, 85], k < S.city - 1 ? 45 : 46);
+      route.forEach(([c, r], k) => {
+        if (k < S.city) { const f = k === cityIdx ? 1 + 2 * Math.exp(-(t - cityFlash) * 2) : 1; put(c, r, 2.9e8, Math.min(255, 255 * f), Math.min(255, 214 * f), Math.min(255, 110 * f), 42); }
         else if (k === S.city) { const on = Math.floor(t * 2) % 2; put(c, r, 2.9e8, on ? 255 : 120, on ? 255 : 140, on ? 255 : 190, 111); }
         else put(c, r, 2.9e8, 80, 95, 140, 111);
       });
     }
   }
-
-  function plotGround(t) {
-    const backCol = [70, 85, 125], frontTop = [205, 222, 255];
-    for (let c = 0; c < COLS; c++) {
-      const b = BACK[c], p = BACK[c - 1] ?? b, nx = BACK[c + 1] ?? b;
-      put(c, b, 6, ...backCol, nx < b ? 47 : p < b ? 92 : 95);
-      for (let r = b + 1; r < HILL[c]; r++) if (hash(c, r, 31) < 0.22) put(c, r, 6, 35, 45, 75, 46);
-      const top = HILL[c], fp = HILL[c - 1] ?? top, fn = HILL[c + 1] ?? top, sp = hash(c, top, Math.floor(t * 2)) < 0.04 ? 1.3 : 1;
-      put(c, top, 4, frontTop[0] * sp, frontTop[1] * sp, frontTop[2] * sp, fn < top ? 47 : fp < top ? 92 : 95);
-      for (let r = top + 1; r < ROWS; r++) { const h = hash(c, r, 21); if (h < 0.3) { const f = 0.42 * Math.pow(0.86, r - top); put(c, r, 4, 150 * f, 175 * f, 230 * f, h < 0.1 ? 58 : 46); } }
-    }
-    if (S.phase < 2) return;
-    // village: houses on the back hill wear their roofs like santa hats
-    const L = Math.max(0, treeL - 1), Rr = Math.min(COLS, treeR + 1);
-    const houseSlots = [];
-    for (let c = 1; c + 4 < L; c += 6) houseSlots.push(c);
-    for (let c = COLS - 6; c > Rr; c -= 6) houseSlots.push(c);
-    houseSlots.sort((a, b) => Math.abs(a - COLS / 2) - Math.abs(b - COLS / 2));
-    houseSlots.forEach((c, k) => {
-      const lit = k < S.own[6], base = Math.min(...[0, 1, 2, 3].map(i => BACK[c + i] ?? H0));
-      const win = 0.85 + 0.15 * Math.sin(t * 4 + c);
-      art([' /\\*', '(==)', '|[]|'], c, base - 3, 5, (ch, i, j) => j === 0 ? (ch === '*' ? (lit ? TRIM : [70, 70, 80]) : lit ? HATR : [70, 35, 45])
-        : j === 1 ? (lit ? TRIM : [70, 75, 90]) : (ch === '[' || ch === ']') ? (lit ? WARM.map(v => v * win) : [40, 45, 60]) : lit ? [150, 100, 70] : [55, 50, 55]);
-      if (lit) for (let s = 0; s < 3; s++) { const a = (t * 0.45 + s / 3 + c * 0.1) % 1, b = 0.3 * (1 - a); put(Math.round(c + 3 + Math.sin(a * 5 + c) + a * 2), Math.round(base - 4 - a * 4), 5.1, 170 * b, 180 * b, 200 * b, a < 0.5 ? 115 : 126); }
-    });
-    // carolers on the left, snowmen on the right, reindeer further out
-    const leftSlots = [], rightSlots = [];
-    for (let c = L - 4; c >= 1; c -= 4) leftSlots.push(c);
-    for (let c = Rr + 1; c + 3 <= COLS; c += 4) rightSlots.push(c);
-    const nCar = Math.min(S.own[4], Math.max(1, Math.ceil(leftSlots.length / 2))), nSnow = Math.min(S.own[5], Math.max(1, Math.ceil(rightSlots.length / 2)));
-    const coats = [RED, [70, 160, 110], [90, 120, 220], [200, 140, 60]];
-    for (let k = 0; k < nCar; k++) {
-      const c = leftSlots[k], b = HILL[c + 1] ?? H0;
-      art(['/\\*', ' o ', '/#\\'], c, b - 2, 2, (ch, i, j) => j === 0 ? (ch === '*' ? TRIM : HATR) : j === 1 ? [240, 205, 170] : coats[k % 4]);
-      if (Math.sin(t * 2 + k * 1.7) > 0.6) put(c + 3, b - 3 - (Math.floor(t * 2 + k) % 2), 2, 160, 220, 255, 0x266A);
-    }
-    for (let k = 0; k < nSnow; k++) {
-      const c = rightSlots[k], b = HILL[c + 1] ?? H0;
-      art(['/\\*', '(:)', '( )'], c, b - 2, 2, (ch, i, j) => j === 0 ? (ch === '*' ? TRIM : HATR) : [225, 235, 255]);
-    }
-    const nDeer = Math.min(S.own[7], Math.max(0, leftSlots.length - nCar) + Math.max(0, rightSlots.length - nSnow));
-    const deerSlots = leftSlots.slice(nCar).concat(rightSlots.slice(nSnow));
-    for (let k = 0; k < Math.min(nDeer, deerSlots.length); k++) {
-      const c = deerSlots[k], b = HILL[c + 1] ?? H0, hop = Math.sin(t * 3 + k) > 0.92 ? 1 : 0;
-      art(['/\\*', 'YoY', '/ \\'], c, b - 2 - hop, 2.5, (ch, i, j) => j === 0 ? (ch === '*' ? TRIM : HATR) : (j === 1 && ch === 'o') ? [210, 70, 70] : [190, 140, 90]);
+  let MOON = { c: 0, r: 0, R: 1 };
+  // a flat santa hat drawn in character cells: red cone that flops right, white brim, white pompom
+  function hat2d(cx, by, s, z) {
+    const h = s * 1.5, c0 = Math.floor((cx - 1.4 * s) / CW), c1 = Math.ceil((cx + 1.6 * s) / CW);
+    const r0 = Math.floor((by - h - 0.4 * s) / CH), r1 = Math.ceil((by + 0.25 * s) / CH);
+    const tipX = cx + 0.75 * s, tipY = by - h * 0.82;
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      const x = (c + 0.5) * CW, y = (r + 0.5) * CH, up = (by - y) / h;
+      if (Math.hypot(x - tipX, (y - tipY)) < Math.max(CW * 0.7, 0.26 * s)) { put(c, r, z - 0.02, 255, 255, 255, 64); continue; }
+      if (up < 0.18 && up > -0.18 && Math.abs(x - cx) < 0.95 * s) { put(c, r, z - 0.01, 245, 245, 245, 61); continue; }
+      if (up >= 0.18 && up <= 1) {
+        const mid = cx + 0.75 * s * Math.pow(up, 2.2), half = 0.8 * s * (1 - up * 0.9);
+        if (Math.abs(x - mid) < half) { const f = 0.75 + 0.35 * (1 - (x - mid + half) / (2 * half)); put(c, r, z, HATR[0] * f, HATR[1] * f, HATR[2] * f, up > 0.7 ? 94 : 35); }
+      }
     }
   }
 
   function plotSnow(t, dt) {
-    const fall = S.buffs.some(b => b.kind === 'nosnow') ? 0.4 : 1;
+    const fall = S.buffs.some(b => b.kind === 'nosnow') ? 0.35 : 1;
     for (const f of FLAKES) {
       f.y += (1.2 + 4 * f.v) * dt * fall; f.x += Math.sin(t * 0.9 + f.ph) * 0.5 * dt;
       if (f.y >= ROWS) { f.y -= ROWS; f.x = Math.random() * COLS; }
@@ -1011,63 +1197,43 @@ const scene = (() => {
       put(Math.floor(f.x), Math.floor(f.y), near ? -5 : 1e7, 205 * b, 222 * b, 255 * b, near ? 42 : f.v > 0.5 ? 43 : 46);
     }
   }
-
-  // random events: floating hats, the sleigh, shooting stars
-  function events(t, dt) {
-    if (!hatEv && t > hatNext) { const dir = Math.random() < 0.5 ? 1 : -1; hatEv = { t0: t, dur: 13, dir, row: 2 + Math.random() * Math.max(2, H0 * 0.45) }; }
-    if (hatEv) {
-      const u = (t - hatEv.t0) / hatEv.dur;
-      if (u > 1) { hatEv = null; hatNext = t + (70 + Math.random() * 90) * D.hatRate; }
-      else {
-        hatEv.c = Math.round(hatEv.dir > 0 ? -5 + u * (COLS + 8) : COLS + 3 - u * (COLS + 8));
-        hatEv.r = Math.round(hatEv.row + 1.5 * Math.sin(t * 2.2));
-        const sh = 0.8 + 0.2 * Math.sin(t * 8);
-        art(HAT4, hatEv.c, hatEv.r, -30, ch => ch === '/' || ch === '\\' ? GOLD.map(v => v * sh) : [255, 250, 230]);
-        if (Math.random() < 0.5) sparks.push({ x: hatEv.c + 2 - hatEv.dir * 2, y: hatEv.r + 1, vx: -hatEv.dir * 2, vy: 0.6, life: 0.8, c: GOLD, z: -29 });
-      }
-    }
-    if (S.phase >= 2 && !sleigh && t > sleighNext) sleigh = { t0: t, row: Math.max(1, Math.round(H0 * 0.18)) };
-    if (sleigh) {
-      const u = (t - sleigh.t0) / 11;
-      if (u > 1) { sleigh = null; sleighNext = t + 140 + Math.random() * 100; }
-      else {
-        sleigh.c = Math.round(COLS + 2 - u * (COLS + 26)); sleigh.r = Math.round(sleigh.row + Math.sin(t * 1.5));
-        art(['/\\*  /\\*          ', 'YoY==YoY==~~[\\__/]', '/ \\  / \\     \'  \''], sleigh.c, sleigh.r, 20, (ch, i, j) =>
-          j === 0 ? (ch === '*' ? TRIM : HATR) : i >= 12 ? ([RED, GOLD][ch === '_' || ch === '[' ? 0 : 1]) : ch === 'o' && i === 1 ? [230, 70, 70] : ch === '=' || ch === '~' ? [200, 170, 110] : [190, 140, 90]);
-        if (Math.random() < 0.6) sparks.push({ x: sleigh.c + 18, y: sleigh.r + 1, vx: 3, vy: 0.8, life: 1, c: [GOLD, WARM, ICE][(Math.random() * 3) | 0], z: 21 });
-      }
-    }
-    if (!shoot && t > shootNext) shoot = { t0: t, c: COLS * (0.35 + Math.random() * 0.6), r: 1 + Math.random() * Math.max(2, H0 * 0.35) };
-    if (shoot) {
-      const u = t - shoot.t0;
-      if (u > 1.8) { shoot = null; shootNext = t + (150 + Math.random() * 120) * D.starRate; }
-      else {
-        shoot.hc = shoot.c - u * 26; shoot.hr = shoot.r + u * 7;
-        for (let j = 0; j < 10; j++) { const f = (1 - j / 10) * (1 - u / 2); put(Math.round(shoot.hc + j * 2.2), Math.round(shoot.hr - j * 0.6), 6e8, 230 * f, 240 * f, 255 * f, j ? (j < 4 ? 45 : 46) : 42); }
-      }
-    }
-  }
-
   function plotFx(t, dt) {
     for (let k = sparks.length - 1; k >= 0; k--) {
       const p = sparks[k];
       p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g ?? 3) * dt; p.life -= dt * (p.d ?? 1);
       if (p.life <= 0) { sparks.splice(k, 1); continue; }
       const f = Math.min(1, p.life);
-      put(Math.floor(p.x), Math.floor(p.y), p.z ?? -20, p.c[0] * f, p.c[1] * f, p.c[2] * f, p.ch ?? (f > 0.6 ? 42 : f > 0.3 ? 43 : 46));
+      put(Math.floor(p.x), Math.floor(p.y), p.z ?? -20, p.c[0] * f, p.c[1] * f, p.c[2] * f, f > 0.6 ? 42 : f > 0.3 ? 43 : 46);
     }
     for (let k = tFx.length - 1; k >= 0; k--) {
       const f = tFx[k]; f.life -= dt;
       if (f.life <= 0) { tFx.splice(k, 1); continue; }
-      const r = Math.round(f.r - (1 - f.life) * 2.5), b = Math.min(1, f.life * 1.6);
+      const r = Math.round(f.r - (1 - f.life) * 3), b = Math.min(1, f.life * 1.6);
       for (let j = 0; j < f.s.length; j++) put(Math.round(f.c) + j, r, -60, 255 * b, 215 * b, 120 * b, f.s.charCodeAt(j));
     }
-    for (let k = pops.length - 1; k >= 0; k--) { const p = pops[k]; p.life -= dt; if (p.life <= 0) pops.splice(k, 1); }
     wob = Math.max(0, wob - dt * 2.5);
-    if (S.ended || xmasDay()) {
-      if (Math.random() < dt * 1.5) {
-        const x = 4 + Math.random() * (COLS - 8), y = 2 + Math.random() * H0 * 0.4, c = [RED, GOLD, MINT, VIOLET, ICE][(Math.random() * 5) | 0];
-        for (let k = 0; k < 36; k++) { const a = k / 36 * 6.283, sp = 6 + Math.random() * 8; sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.55, life: 1, c, z: 30, g: 6, d: 0.8 }); }
+    if (S.ended || xmasDay()) if (Math.random() < dt * 1.4) {
+      const x = 4 + Math.random() * (COLS - 8), y = focus.top / CH + 2 + Math.random() * 12, c = [RED, GOLD, MINT, VIOLET, ICE][(Math.random() * 5) | 0];
+      for (let k = 0; k < 40; k++) { const a = k / 40 * 6.283, sp = 6 + Math.random() * 9; sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.55, life: 1, c, z: 3e8, g: 6, d: 0.8 }); }
+    }
+    // chapter title, decoded letter by letter in big block type
+    if (banner) {
+      const age = t - banner.t0;
+      if (age > 5) banner = null;
+      else {
+        const words = banner.text, sx = Math.max(1, Math.min(3, Math.floor((W - focus.right) / CW / (words.length * 4.2)))), sy = Math.max(1, Math.round(sx * CW * 1.6 / CH));
+        const wpx = words.length * 4 * sx - sx, c0 = Math.floor(((W - focus.right) / CW - wpx) / 2), r0 = Math.floor(focus.top / CH) + 2;
+        const fade = age > 4 ? 1 - (age - 4) : 1, dec = Math.min(1, age / 1.3);
+        [...words].forEach((ch, k) => {
+          const pat = FONT[ch]; if (!pat) return;
+          const col = [RED, GOLD, MINT, WHITE][k % 4];
+          for (let b = 0; b < 15; b++) if (pat[b] === '1') for (let i = 0; i < sx; i++) for (let j = 0; j < sy; j++) {
+            const c = c0 + k * 4 * sx + (b % 3) * sx + i, r = r0 + Math.floor(b / 3) * sy + j, h = hash(c, r, 3);
+            if (dec < h * 0.8) continue;
+            if (dec < h * 0.8 + 0.2) put(c, r, -120, 230 * fade, 245 * fade, 255 * fade, SCRAMBLE[(hash(c, r, t * 30) * SCRAMBLE.length) | 0]);
+            else put(c, r, -120, col[0] * fade, col[1] * fade, col[2] * fade, 35);
+          }
+        });
       }
     }
   }
@@ -1079,7 +1245,7 @@ const scene = (() => {
     lx.setTransform(DPR, 0, 0, DPR, 0, 0); lx.font = `500 ${FS}px ${FAMILY}`; lx.textBaseline = 'top';
     let last = -1;
     for (let r = 0; r < ROWS; r++) {
-      const y = offY + r * CH;
+      const y = r * CH;
       for (let c = 0; c < COLS; c++) {
         const i = r * COLS + c;
         if (ZB[i] === INF) continue;
@@ -1088,7 +1254,7 @@ const scene = (() => {
         const key = (CR[i] >> 4) << 8 | (CG[i] >> 4) << 4 | (CB[i] >> 4);
         if (key === 0) continue;
         if (key !== last) { lx.fillStyle = colorStr(key); last = key; }
-        lx.fillText(chr(code), offX + c * CW, y);
+        lx.fillText(chr(code), c * CW, y);
       }
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
@@ -1103,52 +1269,70 @@ const scene = (() => {
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
 
+  function updateCamera(dt) {
+    const fw = W - focus.left - focus.right, fh = H - focus.top - focus.bottom, portrait = fw < fh * 1.1;
+    const village = S.phase >= 2;
+    const tgt = village ? (portrait ? { halfW: 1.5, halfH: 1.85, cy: -0.55, groundR: 2.85, tilt: 0.46 } : { halfW: 2.85, halfH: 1.95, cy: -0.52, groundR: 2.85, tilt: 0.32 })
+                        : { halfW: 1.2, halfH: 1.45, cy: 0.02, groundR: 1.45, tilt: 0.28 };
+    const k = cam.ready ? Math.min(1, dt * 1.1) : 1;
+    for (const key of ['halfW', 'halfH', 'cy', 'groundR', 'tilt']) cam[key] += (tgt[key] - cam[key]) * k;
+    TILT = cam.tilt;
+    cam.ready = true;
+    SC = Math.max(20, Math.min(fh / (2 * cam.halfH), fw / (2 * cam.halfW)));
+    FX = focus.left + fw / 2; FY = focus.top + fh / 2;
+  }
+
   function frame(t, dt) {
+    tNow = t;
+    updateCamera(dt);
     ZB.fill(INF); CNT.fill(0);
-    plotSky(t); plotGround(t); events(t, dt); plotSnow(t, dt); plotTree(t); plotFx(t, dt);
+    plotSky(t); events(t, dt); plotSnow(t, dt); plotWorld(t); plotFx(t, dt);
     draw();
   }
 
   // input
-  function cellAt(e) { const r = cv.getBoundingClientRect(); return { px: e.clientX - r.left, py: e.clientY - r.top, c: (e.clientX - r.left - offX) / CW, r: (e.clientY - r.top - offY) / CH }; }
   cv.addEventListener('pointerdown', e => {
-    const p = cellAt(e), t = performance.now() / 1000;
-    if (hatEv && hatEv.c !== undefined && p.c > hatEv.c - 2 && p.c < hatEv.c + 7 && p.r > hatEv.r - 2 && p.r < hatEv.r + 4) {
-      burstAt(hatEv.c + 2, hatEv.r, GOLD); hatEv = null; hatNext = t + (70 + Math.random() * 90) * D.hatRate; S.caught++; luckyReward('Floating hat'); return;
+    const c = e.clientX / CW, r = e.clientY / CH;
+    if (hatEv && hatEv.bb.c0 !== undefined && c > hatEv.bb.c0 - 3 && c < hatEv.bb.c1 + 3 && r > hatEv.bb.r0 - 2 && r < hatEv.bb.r1 + 2) {
+      burstAt((hatEv.bb.c0 + hatEv.bb.c1) / 2, (hatEv.bb.r0 + hatEv.bb.r1) / 2, GOLD); hatEv = null; hatNext = tNow + (70 + Math.random() * 90) * D.hatRate; S.caught++; luckyReward('Flying hat'); return;
     }
-    if (sleigh && sleigh.c !== undefined && p.c > sleigh.c - 2 && p.c < sleigh.c + 20 && p.r > sleigh.r - 2 && p.r < sleigh.r + 5) {
-      burstAt(sleigh.c + 14, sleigh.r + 1, RED); sleigh = null; sleighNext = t + 140 + Math.random() * 100; S.sleighs++; luckyReward('Sleigh gift'); return;
+    if (sleigh && sleigh.bb.c0 !== undefined && c > sleigh.bb.c0 - 2 && c < sleigh.bb.c1 + 2 && r > sleigh.bb.r0 - 2 && r < sleigh.bb.r1 + 2) {
+      burstAt((sleigh.bb.c0 + sleigh.bb.c1) / 2, sleigh.bb.r0, RED); sleigh = null; sleighNext = tNow + 140 + Math.random() * 100; S.sleighs++; luckyReward('Sleigh gift'); return;
     }
-    if (shoot && shoot.hc !== undefined && p.c > shoot.hc - 4 && p.c < shoot.hc + 24 && p.r > shoot.hr - 8 && p.r < shoot.hr + 4) {
-      burstAt(shoot.hc, shoot.hr, WHITE); shoot = null; shootNext = t + (150 + Math.random() * 120) * D.starRate; makeWish(); return;
+    if (shoot && shoot.hc !== undefined && c > shoot.hc - 4 && c < shoot.hc + 28 && r > shoot.hr - 9 && r < shoot.hr + 4) {
+      burstAt(shoot.hc, shoot.hr, WHITE); shoot = null; shootNext = tNow + (150 + Math.random() * 120) * D.starRate; makeWish(); return;
     }
-    const dm = Math.hypot(p.c - MOON.c, (p.r - MOON.r) * CH / CW);
-    if (dm < MOON.R + 1.5 && !S.moon) { S.moon = true; toast('The moon says thank you for the hat.', '#a8dcff'); }
-    tap(p.c, p.r);
+    if (Math.hypot(c - MOON.c, (r - MOON.r) * CH / CW) < MOON.R + 1.5 && !S.moon) { S.moon = true; toast('The moon says thank you for the hat.', '#a8dcff'); }
+    tap(c, r);
   });
-  function burstAt(c, r, col) { for (let k = 0; k < 30; k++) { const a = k / 30 * 6.283, sp = 6 + Math.random() * 10; sparks.push({ x: c, y: r, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.55, life: 1, c: col, z: -40 }); } }
+  function burstAt(c, r, col) { for (let k = 0; k < 34; k++) { const a = k / 34 * 6.283, sp = 6 + Math.random() * 10; sparks.push({ x: c, y: r, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.55, life: 1, c: col, z: -40 }); } }
+  resize();
   return {
-    frame,
+    frame, resize,
+    setFocus(top, bottom, right) { focus.top = top; focus.bottom = bottom; focus.right = right; focus.left = 0; },
     tapFx(c, r, v, removed) {
-      wob = Math.min(1, wob + 0.35);
-      tFx.push({ c: c - 1, r: r - 1, s: '+' + fmt(v), life: 0.9 });
-      if (tFx.length > 14) tFx.shift();
-      for (let k = 0; k < 5; k++) { const a = Math.random() * 6.283, sp = 3 + Math.random() * 6; sparks.push({ x: c, y: r, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.5 - 2, life: 0.7, c: [GOLD, WARM, PINK, ICE][(Math.random() * 4) | 0] }); }
-      const flakes = Math.round(removed * 300);
-      for (let k = 0; k < flakes; k++) sparks.push({ x: treeL + Math.random() * (treeR - treeL), y: H0 * (0.3 + Math.random() * 0.6), vx: (Math.random() - 0.5) * 3, vy: 1 + Math.random() * 3, g: 6, life: 1, c: SNOWC, z: -10, ch: Math.random() < 0.5 ? 42 : 46 });
+      wob = Math.min(1, wob + 0.4);
+      tFx.push({ c: c - 1, r: r - 1, s: '+' + fmt(v), life: 0.9 }); if (tFx.length > 14) tFx.shift();
+      for (let k = 0; k < 6; k++) { const a = Math.random() * 6.283, sp = 3 + Math.random() * 7; sparks.push({ x: c, y: r, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.5 - 2, life: 0.7, c: [GOLD, WARM, PINK, ICE][(Math.random() * 4) | 0] }); }
+      waves.push({ t0: tNow });
+      const n = 4 + Math.round(removed * 900);
+      for (let k = 0; k < n && puffs.length < 400; k++) {
+        const u = Math.pow(Math.random(), 0.7), a = Math.random() * 6.283, R = tiered(u) * 0.95;
+        puffs.push({ x: R * Math.cos(a), y: Y(u), z: R * Math.sin(a), vx: Math.cos(a) * 0.4, vy: 0.4 + Math.random() * 0.4, vz: Math.sin(a) * 0.4, life: 1.6 });
+      }
     },
-    pop(gi) { flashT = performance.now() / 1000 - 0.4; },
-    flash() { flashT = performance.now() / 1000; for (let k = 0; k < 3; k++) setTimeout(() => burstAt(COLS / 2 + (Math.random() - 0.5) * COLS * 0.6, 3 + Math.random() * H0 * 0.4, [GOLD, MINT, PINK][k]), k * 250); },
-    reset() { sparks = []; tFx = []; },
-    resize,
+    bought() { flashT = Math.max(flashT, tNow - 0.6); },
+    banner(text) { banner = { text, t0: tNow }; flashT = tNow; for (let k = 0; k < 4; k++) setTimeout(() => burstAt(COLS * (0.2 + 0.6 * Math.random()), focus.top / CH + 3 + Math.random() * 10, [GOLD, MINT, PINK, ICE][k]), k * 220); },
+    cityLit(k) { cityIdx = k; cityFlash = tNow; flashT = tNow; },
+    note() { noteT = tNow; },
+    reset() { sparks = []; tFx = []; puffs = []; SEEN.fill(-1); introT = tNow; tinShown = 0; },
   };
 })();
 
 // ═════════════ LOOP ═════════════
 function tick(dt) {
   const L = lps();
-  S.light += L * dt; S.run += L * dt; S.life += L * dt; S.played += dt;
-  S.peak = Math.max(S.peak, L);
+  gain(L * dt); S.played += dt; S.peak = Math.max(S.peak, L);
   if (!S.buffs.some(b => b.kind === 'nosnow')) S.cover = Math.min(1, S.cover + dt / 600 * D.snowRate);
   S.maxCover = Math.max(S.maxCover, S.cover);
   const now = Date.now();
@@ -1156,38 +1340,37 @@ function tick(dt) {
 }
 function checkHats() {
   let got = false;
-  for (const h of HATS) if (!S.hats[h.id] && h.test(S)) { S.hats[h.id] = Date.now(); toast(`New hat: ${h.name} (+2% light)`, h.col); ticker(`You found the ${h.name}. ${h.desc}`); got = true; }
+  for (const h of HATS) if (!S.hats[h.id] && h.test(S)) { S.hats[h.id] = Date.now(); toast(`New hat: ${h.name} (+2% light)`, h.col); got = true; }
   if (got) { recompute(); if (tab === 'hats') renderHats(); }
 }
 function nextLetter() {
   const pool = LETTERS[Math.min(4, S.phase)].concat(LETTERS[0], S.phase > 1 ? LETTERS[S.phase - 1] : []);
   ticker(pool[(Math.random() * pool.length) | 0]);
 }
-
 recompute();
-// time away: half speed for up to 8 hours, and the snow keeps falling
 {
   const away = (Date.now() - S.last) / 1000;
   if (away > 60 && S.run > 0) {
-    const secs = Math.min(away, 8 * 3600), gain = baseLps() * secs * 0.5 * (1 - 0.25 * D.snowPen);
-    S.light += gain; S.run += gain; S.life += gain;
+    const secs = Math.min(away, 8 * 3600), g = baseLps() * secs * 0.5 * (1 - 0.25 * D.snowPen);
+    gain(g);
     S.cover = Math.min(1, S.cover + secs / 600 * D.snowRate); S.maxCover = Math.max(S.maxCover, S.cover);
-    if (gain >= 1) setTimeout(() => modal(`<h2>${HAT()}Welcome back</h2><p>While you were away (${fmtTime(away)}), your tree made <b style="color:var(--gold)">${fmt(gain)}</b> light.</p>
+    if (g >= 1) setTimeout(() => modal(`<h2>${HAT()}Welcome back</h2><p>While you were away (${fmtTime(away)}), your tree made <b style="color:var(--gold)">${fmt(g)}</b> light.</p>
       <p>Snow piled up: the tree is ${Math.round(S.cover * 100)}% covered, which dims your light. Tap the tree to shake it off.</p><div class="mbtns"><button class="main" data-close>Shake it off</button></div>`), 400);
   }
   if (S.taps > 0) $('#hint').style.opacity = 0;
 }
+if (desktop()) sheet.classList.add('open');
 renderGens(); renderUps(true); refreshAll();
-if (S.music) S.music = false;           // browsers need a tap before sound
-let lastMs = performance.now(), uiAcc = 0, slowAcc = 0, saveAcc = 0, wall = Date.now();
+S.music = false;                                   // browsers need a tap before sound
+layoutOverlays();
+let uiAcc = 0, slowAcc = 0, saveAcc = 0, wall = Date.now(), t0 = performance.now();
 function loop(ms) {
   requestAnimationFrame(loop);
   const now = Date.now(), real = (now - wall) / 1000;
   if (real < 1 / 31) return;
   wall = now;
   tick(Math.min(real, 8 * 3600));
-  const dt = Math.min(0.1, real);
-  scene.frame(ms / 1000, dt);
+  scene.frame((ms - t0) / 1000, Math.min(0.1, real));
   uiAcc += real; slowAcc += real; saveAcc += real; tickTimer -= real;
   if (uiAcc > 0.2) { uiAcc = 0; refreshAll(); }
   if (slowAcc > 1) { slowAcc = 0; checkHats(); renderUps(); }
@@ -1197,7 +1380,7 @@ function loop(ms) {
 requestAnimationFrame(loop);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 window.addEventListener('pagehide', save);
-if (document.fonts && document.fonts.load) document.fonts.load('500 12px "JetBrains Mono"').then(() => scene.resize(), () => { });
+if (document.fonts && document.fonts.load) document.fonts.load('500 12px "JetBrains Mono"').then(() => { scene.resize(); layoutOverlays(); }, () => { });
 }
 </script>
 </body>
